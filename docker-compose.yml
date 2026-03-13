@@ -1,0 +1,120 @@
+services:
+  # ---- Databases ----
+  postgres:
+    image: postgres:17-alpine
+    container_name: ntp-postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: ntp-learning-platform
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mongodb:
+    image: mongo:7
+    container_name: ntp-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin
+      MONGO_INITDB_DATABASE: ntp-learning-platform-notifications
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---- Microservices ----
+  auth_service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: auth_service
+    container_name: ntp-auth-service
+    ports:
+      - "${AUTH_SERVICE_PORT:-8081}:8080"
+    environment:
+      DATABASE_URL: postgres://admin:admin@postgres:5432/ntp-learning-platform
+      SERVICE_PORT: 8080
+      RUST_LOG: ${RUST_LOG:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  user_service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: user_service
+    container_name: ntp-user-service
+    ports:
+      - "${USER_SERVICE_PORT:-8082}:8080"
+    environment:
+      DATABASE_URL: postgres://admin:admin@postgres:5432/ntp-learning-platform
+      SERVICE_PORT: 8080
+      RUST_LOG: ${RUST_LOG:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  course_service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: course_service
+    container_name: ntp-course-service
+    ports:
+      - "${COURSE_SERVICE_PORT:-8083}:8080"
+    environment:
+      DATABASE_URL: postgres://admin:admin@postgres:5432/ntp-learning-platform
+      SERVICE_PORT: 8080
+      RUST_LOG: ${RUST_LOG:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  exam_service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: exam_service
+    container_name: ntp-exam-service
+    ports:
+      - "${EXAM_SERVICE_PORT:-8084}:8080"
+    environment:
+      DATABASE_URL: postgres://admin:admin@postgres:5432/ntp-learning-platform
+      SERVICE_PORT: 8080
+      RUST_LOG: ${RUST_LOG:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification_service:
+    build:
+      context: ./backend
+      args:
+        SERVICE_NAME: notification_service
+    container_name: ntp-notification-service
+    ports:
+      - "${NOTIFICATION_SERVICE_PORT:-8085}:8080"
+    environment:
+      MONGO_URL: mongodb://admin:admin@mongodb:27017/ntp-learning-platform-notifications?authSource=admin
+      SERVICE_PORT: 8080
+      RUST_LOG: ${RUST_LOG:-info}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  mongo_data:

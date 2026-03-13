@@ -1,0 +1,10 @@
+[workspace]
+members = [
+    "auth_service",
+    "user_service",
+    "course_service",
+    "exam_service",
+    "notification_service",
+    "shared",
+]
+resolver = "2"
