@@ -1,5 +1,5 @@
 # ---- Stage 1: Build ----
-FROM rust:1.85-slim AS builder
+FROM rust:1.88-slim AS builder
 
 ARG SERVICE_NAME
 
@@ -54,7 +54,9 @@ ARG SERVICE_NAME
 
 RUN apt-get update && apt-get install -y ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --create-home appuser
+RUN useradd --create-home appuser && \
+    mkdir -p /app/uploads && \
+    chown appuser:appuser /app/uploads
 USER appuser
 
 COPY --from=builder /app/target/release/${SERVICE_NAME} /usr/local/bin/service

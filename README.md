@@ -5,7 +5,7 @@
 
 ## Opis
 Learning Platform je informacioni sistem koji ima za cilj da omogući:
-- pretragu i praćenje kurseva stranih jezika
+- pretragu i praćenje kurseva
 - efikasno polaganje ispita
 - praćenje napretka studenata kroz lekcije i testove
 - upravljanje materijalima i generisanje izveštaja
@@ -36,7 +36,7 @@ U pitanju je **WPF desktop aplikacija** sa mikroservisnom backend arhitekturom.
 - Upravljanje profesorima (CRUD operacije vezane za njih)
 - Pretraga svih kurseva, ispita i profesora koji su deo sistema
 - Validacija i odobravanje rezultata ispita pre slanja studentima
-- Generisanje izveštaja i statistike (popularnost jezika, stopa završavanja/odustajanja od kursa po nivou, odnos završenih kurseva i položenih ispita)
+- Generisanje izveštaja i statistike (popularnost oblasti kursa, stopa završavanja/odustajanja od kursa po nivou, odnos završenih kurseva i položenih ispita)
 
 ## Funkcionalnosti
 - Pretraga i filtriranje kurseva i ispita
@@ -62,15 +62,13 @@ U pitanju je **WPF desktop aplikacija** sa mikroservisnom backend arhitekturom.
 
 ### Baze podataka
 - SQL (POSTGRESQL) za korisnike, kurseve, lekcije i ispite.
-- NoSQL (MongoDB) za notifikacije i potencijalno pretrage
+- NoSQL (MongoDB) za notifikacije
 
 ### API Gateway
 - Centralna tačka pristupa za sve mikroservise
-- Autentifikacija i routing zahteva
 
 ### Komunikacija između servisa
 - **Sinhrona**: REST API (HTTP/JSON)
-- **Potencijalno Asinhrona**: (za diplomski): Message broker (RabbitMQ)
 
 ### DevOps - potencijalno (za diplomski)
 - Docker za kontejnerizaciju
