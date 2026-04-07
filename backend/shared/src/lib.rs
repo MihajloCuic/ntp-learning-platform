@@ -1,14 +1,12 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+pub mod config;
+pub mod errors;
+pub mod middleware;
+pub mod models;
+pub mod notification_client;
+pub mod response;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use config::AppConfig;
+pub use errors::AppError;
+pub use middleware::AuthenticatedUser;
+pub use notification_client::NotificationClient;
+pub use response::ApiResponse;
