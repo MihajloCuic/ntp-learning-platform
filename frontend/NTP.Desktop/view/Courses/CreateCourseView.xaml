@@ -1,0 +1,256 @@
+<UserControl x:Class="NTP.Desktop.view.Courses.CreateCourseView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Courses"
+             mc:Ignorable="d"
+             d:DesignHeight="520" d:DesignWidth="653">
+    <Grid Margin="26,20,36,10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Course Name, Level, Beginning Date -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content="Course Name"
+                       Foreground="#000"
+                       FontFamily="Cambria"
+                       FontWeight="Bold"
+                       FontSize="20"/>
+                <TextBox Style="{StaticResource RoundedTextBox}"
+                         HorizontalAlignment="Left"
+                         Text="{Binding CourseName}"
+                         Height="34" Width="179"
+                         Grid.Row="1"/>
+                <Label Content="{Binding CourseNameError}"
+                       Foreground="Red"
+                       Grid.Row="2"
+                       FontFamily="Cambria"
+                       FontWeight="Thin"
+                       FontSize="10"/>
+            </Grid>
+            <Grid Grid.Column="1" Margin="15,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content=" Level"
+                       Foreground="#000"
+                       FontFamily="Cambria"
+                       FontSize="20"
+                       FontWeight="Bold"/>
+                <ComboBox Style="{StaticResource ComboboxStyle}"
+                          Height="34" Width="95"
+                          Grid.Row="1"
+                          ItemsSource="{Binding Levels}"
+                          SelectedItem="{Binding SelectedLevel}"
+                          HorizontalAlignment="Left"/>
+                <Label Content="{Binding SkillLevelError}"
+                       Foreground="Red"
+                       Grid.Row="2"
+                       FontFamily="Cambria"
+                       FontWeight="Thin"
+                       FontSize="10"/>
+            </Grid>
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content="Beginning Date"
+                       Foreground="#000"
+                       FontFamily="Cambria"
+                       FontWeight="Bold"
+                       FontSize="20" Margin="0,0,18,0"/>
+                <DatePicker Grid.Row="1"
+                            Width="179"
+                            SelectedDate="{Binding BeginningDate}"
+                            HorizontalAlignment="Left"/>
+                <Label Content="{Binding BeginningDateError}"
+                       Foreground="Red"
+                       Grid.Row="2"
+                       FontFamily="Cambria"
+                       FontWeight="Thin"
+                       FontSize="10"/>
+            </Grid>
+        </Grid>
+
+        <!-- Row 1: Max Participation, Duration, Course Type -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content="Max Participation"
+                       FontFamily="Cambria"
+                       FontWeight="Bold"
+                       FontSize="20"
+                       Foreground="#000"/>
+                <TextBox Style="{StaticResource RoundedTextBox}"
+                         Text="{Binding MaxParticipants}"
+                         Grid.Row="1"
+                         Height="34"
+                         Width="95"
+                         HorizontalAlignment="Left"/>
+                <Label Content="{Binding MaxParticipantsError}"
+                       Foreground="Red"
+                       Grid.Row="2"
+                       FontFamily="Cambria"
+                       FontWeight="Thin"
+                       FontSize="10"/>
+            </Grid>
+            <Grid Grid.Column="1" Margin="15,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content="Duration"
+                       FontFamily="Cambria"
+                       FontWeight="Bold"
+                       FontSize="20"
+                       Foreground="#000"/>
+                <StackPanel HorizontalAlignment="Left" Grid.Row="1" Orientation="Horizontal">
+                    <TextBox Style="{StaticResource RoundedTextBox}"
+                             Text="{Binding Duration}"
+                             Height="34"
+                             Width="50"
+                             HorizontalAlignment="Left"/>
+                    <Label Content="/weeks"
+                           FontFamily="Cambria"
+                           FontWeight="Medium"
+                           FontSize="18"/>
+                </StackPanel>
+                <Label Content="{Binding DurationError}"
+                       Foreground="Red"
+                       Grid.Row="2"
+                       FontFamily="Cambria"
+                       FontWeight="Thin"
+                       FontSize="10"/>
+            </Grid>
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content="Course Type"
+                       FontFamily="Cambria"
+                       FontWeight="Bold"
+                       FontSize="20"
+                       Foreground="#000"/>
+                <ComboBox Style="{StaticResource ComboboxStyle}"
+                          Height="34" Width="179"
+                          Grid.Row="1"
+                          ItemsSource="{Binding CourseTypes}"
+                          SelectedItem="{Binding SelectedCourseType}"
+                          DisplayMemberPath="Name"
+                          HorizontalAlignment="Left"/>
+                <Label Content="{Binding CourseTypeParamError}"
+                       Foreground="Red"
+                       Grid.Row="2"
+                       FontFamily="Cambria"
+                       FontWeight="Thin"
+                       FontSize="10"/>
+            </Grid>
+        </Grid>
+
+        <!-- Row 2: Professor selector (Director only) -->
+        <Grid Grid.Row="2"
+              Visibility="{Binding ProfessorSelectorVisible}"
+              Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content="Assign Professor"
+                       FontFamily="Cambria"
+                       FontWeight="Bold"
+                       FontSize="20"
+                       Foreground="#000"/>
+                <ComboBox Style="{StaticResource ComboboxStyle}"
+                          Height="34" Width="200"
+                          Grid.Row="1"
+                          ItemsSource="{Binding AvailableProfessors}"
+                          SelectedItem="{Binding SelectedProfessor}"
+                          DisplayMemberPath="FullName"
+                          HorizontalAlignment="Left"/>
+                <Label Content="{Binding ProfessorError}"
+                       Foreground="Red"
+                       Grid.Row="2"
+                       FontFamily="Cambria"
+                       FontWeight="Thin"
+                       FontSize="10"/>
+            </Grid>
+            <Grid Grid.Column="1" Margin="15,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Label Content="Description"
+                       FontFamily="Cambria"
+                       FontWeight="Bold"
+                       FontSize="20"
+                       Foreground="#000"/>
+                <TextBox Style="{StaticResource RoundedTextBox}"
+                         Text="{Binding Description}"
+                         Grid.Row="1"
+                         Height="34"
+                         Width="179"
+                         HorizontalAlignment="Left"/>
+            </Grid>
+        </Grid>
+
+        <!-- Row 3: Error + buttons -->
+        <Grid Grid.Row="3" Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Error}"
+                       Foreground="Red"
+                       FontFamily="Cambria"
+                       FontSize="13"
+                       VerticalAlignment="Center"/>
+            <Button Grid.Column="1"
+                    Content="Submit"
+                    Command="{Binding SubmitCommand}" FontFamily="Cambria"
+                    Height="32" Width="120" Foreground="#fff" Background="#2E6C7B"
+                    FontSize="12"
+                    Style="{StaticResource RoundedButtonStyle}"/>
+        </Grid>
+    </Grid>
+</UserControl>

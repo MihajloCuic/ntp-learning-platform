@@ -20,6 +20,20 @@ pub enum Gender {
     Female,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Skill {
+    pub name: String,
+    pub level: SkillLevel,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, PartialOrd)]
+#[serde(rename_all = "snake_case")]
+pub enum SkillLevel {
+    Basic,
+    Intermediate,
+    Advanced,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct User {
     pub id: Uuid,
@@ -30,7 +44,9 @@ pub struct User {
     pub gender: Gender,
     pub birthday: NaiveDate,
     pub phone: Option<String>,
-    pub skill: Option<String>,
+    #[sqlx(json)]
+    pub skills: Vec<Skill>,
+    pub grade: Option<i32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -43,7 +59,7 @@ pub struct CreateUserDto {
     pub gender: Gender,
     pub birthday: NaiveDate,
     pub phone: Option<String>,
-    pub skill: Option<String>,
+    pub skills: Option<Vec<Skill>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -55,10 +71,23 @@ pub struct UpdateUserDto {
     pub gender: Option<Gender>,
     pub birthday: Option<NaiveDate>,
     pub phone: Option<String>,
-    pub skill: Option<String>,
+    pub skills: Option<Vec<Skill>>,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum SortDirection {
+    Ascending,
+    Descending,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct UserFilter {
     pub role: Option<UserRole>,
+    pub name: Option<String>,
+    pub skill_name: Option<String>,
+    pub skill_level: Option<SkillLevel>,
+    pub grade: Option<i32>,
+    pub sort_name: Option<SortDirection>,
+    pub sort_grade: Option<SortDirection>,
 }

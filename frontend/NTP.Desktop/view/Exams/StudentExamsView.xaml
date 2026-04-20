@@ -1,0 +1,179 @@
+<UserControl x:Class="NTP.Desktop.view.Exams.StudentExamsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Exams"
+             mc:Ignorable="d"
+             d:DesignHeight="489" d:DesignWidth="653">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <TextBlock Grid.Row="0"
+                   Text="My Exams"
+                   FontSize="22" FontFamily="Cambria" FontWeight="Bold"
+                   Foreground="#2E6C7B" Margin="20,12,0,6"/>
+
+        <!-- Error -->
+        <TextBlock Grid.Row="1"
+                   Text="{Binding Error}"
+                   Foreground="#E74C3C" FontFamily="Cambria" FontSize="12"
+                   Margin="20,0,20,6"
+                   Visibility="{Binding Error, Converter={StaticResource StringToVisibilityConverter}}"/>
+
+        <!-- Exam cards -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Exams}"
+                      Background="Transparent" BorderThickness="0"
+                      ClipToBounds="True">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Width="170"
+                            Padding="12,10,12,8" Margin="10"
+                            CornerRadius="20"
+                            Background="White">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#000" Direction="315"
+                                              ShadowDepth="5" BlurRadius="10" Opacity="0.4"/>
+                        </Border.Effect>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Name -->
+                            <TextBlock Grid.Row="0"
+                                       Text="{Binding Exam.Name}"
+                                       FontSize="13" FontFamily="Cambria" FontWeight="Bold"
+                                       Foreground="#2E6C7B"
+                                       HorizontalAlignment="Center" TextAlignment="Center"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                       MaxHeight="40" Margin="0,0,0,10"/>
+
+                            <!-- Details -->
+                            <StackPanel Grid.Row="1">
+
+                                <!-- Level -->
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Level" FontSize="11"
+                                               Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding Exam.Level}"
+                                               FontFamily="Cambria" Foreground="#2E6C7B"
+                                               FontSize="10" FontWeight="Bold"
+                                               HorizontalAlignment="Right" Grid.Column="1"/>
+                                </Grid>
+                                <Separator Width="146" Background="#2E6C7B" Margin="0,3,0,0"/>
+
+                                <!-- Date -->
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Date" FontSize="11"
+                                               Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding Exam.ScheduledAt, StringFormat=\{0:dd.MM.yyyy HH:mm\}}"
+                                               FontFamily="Cambria" Foreground="#2E6C7B"
+                                               FontSize="10" FontWeight="Bold"
+                                               HorizontalAlignment="Right" Grid.Column="1"/>
+                                </Grid>
+                                <Separator Width="146" Background="#2E6C7B" Margin="0,3,0,0"/>
+
+                                <!-- Duration -->
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Duration" FontSize="11"
+                                               Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"/>
+                                    <TextBlock FontFamily="Cambria" Foreground="#2E6C7B"
+                                               FontSize="10" FontWeight="Bold"
+                                               HorizontalAlignment="Right" Grid.Column="1">
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0} min">
+                                                <Binding Path="Exam.DurationMinutes"/>
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </Grid>
+                                <Separator Width="146" Background="#2E6C7B" Margin="0,3,0,0"/>
+
+                                <!-- Status -->
+                                <Grid Margin="0,2,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Status" FontSize="11"
+                                               Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding StatusDisplay}"
+                                               FontFamily="Cambria" Foreground="#2E6C7B"
+                                               FontSize="10" FontWeight="Bold"
+                                               HorizontalAlignment="Right" Grid.Column="1"/>
+                                </Grid>
+
+                            </StackPanel>
+
+                            <!-- Start Exam button (only when CanStart) -->
+                            <Button Grid.Row="2"
+                                    Content="Start Exam"
+                                    Command="{Binding DataContext.StartExamCommand,
+                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Visibility="{Binding CanStart, Converter={StaticResource BoolToVisibilityConverter}}"
+                                    Style="{StaticResource SmallRoundedButtonStyle}"
+                                    Background="#27AE60" Foreground="#fff"
+                                    FontFamily="Cambria Math" FontWeight="Bold"
+                                    Width="120" Height="24" FontSize="10"
+                                    HorizontalAlignment="Center"/>
+
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Pagination -->
+        <Grid Grid.Row="3" Height="26" Width="120"
+              VerticalAlignment="Center" HorizontalAlignment="Center"
+              Margin="0,5,0,5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource TransparentButtonStyle}"
+                    Content="&lt;" Foreground="#2E6C7B"
+                    Height="34" Width="24" FontWeight="Bold" FontSize="24"
+                    VerticalAlignment="Center" Grid.Column="0"
+                    Command="{Binding PreviousPageCommand}"/>
+            <Label Content="{Binding PageNumber}" Foreground="#2E6C7B"
+                   Height="40" FontWeight="Bold" FontSize="24"
+                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                   Grid.Column="1" Background="Transparent"/>
+            <Button Style="{StaticResource TransparentButtonStyle}"
+                    Content=">" Foreground="#2E6C7B"
+                    Height="34" Width="24" FontWeight="Bold" FontSize="24"
+                    VerticalAlignment="Center" Grid.Column="2"
+                    Command="{Binding NextPageCommand}"/>
+        </Grid>
+
+    </Grid>
+</UserControl>

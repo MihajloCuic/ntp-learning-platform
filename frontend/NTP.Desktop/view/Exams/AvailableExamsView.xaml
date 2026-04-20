@@ -1,0 +1,242 @@
+<UserControl x:Class="NTP.Desktop.view.Exams.AvailableExamsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Exams"
+             mc:Ignorable="d"
+             d:DesignHeight="489" d:DesignWidth="653">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="119"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left column: Filter (top half) + Sorting (bottom half) -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition/>
+                <RowDefinition/>
+            </Grid.RowDefinitions>
+            <ContentControl Grid.Row="0" Content="{Binding FilterExamsVM}"/>
+            <ContentControl Grid.Row="1" Content="{Binding SortExamsVM}"/>
+        </Grid>
+
+        <!-- Right column -->
+        <Grid Grid.Column="1" Margin="0,10,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Row 0: Error message -->
+            <TextBlock Grid.Row="0"
+                       Text="{Binding Error}"
+                       Foreground="#E74C3C"
+                       FontFamily="Cambria"
+                       FontSize="12"
+                       Margin="10,0,0,4"
+                       Visibility="{Binding Error, Converter={StaticResource StringToVisibilityConverter}}"/>
+
+            <!-- Row 1: Cancel filter chips -->
+            <ContentControl Grid.Row="1" Content="{Binding CancelExamFiltersVM}" Margin="0,0,0,4"/>
+
+            <!-- Row 2: Exam cards -->
+            <ItemsControl Grid.Row="2" ItemsSource="{Binding AvailableExams}"
+                          Background="Transparent" BorderThickness="0"
+                          ClipToBounds="True">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="155"
+                                Padding="10,10,10,7" Margin="10"
+                                CornerRadius="20"
+                                Background="White">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#000" Direction="315"
+                                                  ShadowDepth="5" BlurRadius="10" Opacity="0.5"/>
+                            </Border.Effect>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Exam Name -->
+                                <TextBlock Grid.Row="0"
+                                           Text="{Binding Exam.Name}"
+                                           FontSize="14"
+                                           FontFamily="Cambria"
+                                           FontWeight="Bold"
+                                           Foreground="#2E6C7B"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis"
+                                           MaxHeight="42"
+                                           Margin="0,0,0,14"/>
+
+                                <!-- Details -->
+                                <StackPanel Grid.Row="1" VerticalAlignment="Top">
+
+                                    <!-- Course -->
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Course" FontSize="11"
+                                                   Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"
+                                                   Grid.Column="0"/>
+                                        <TextBlock Text="{Binding Exam.CourseTypeName}"
+                                                   FontFamily="Cambria" Foreground="#2E6C7B"
+                                                   FontSize="10" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" Grid.Column="1"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                    <Separator Width="134" Background="#2E6C7B" Margin="0,3,0,0"/>
+
+                                    <!-- Level -->
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Level" FontSize="11"
+                                                   Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"
+                                                   Grid.Column="0"/>
+                                        <TextBlock Text="{Binding Exam.Level}"
+                                                   FontFamily="Cambria" Foreground="#2E6C7B"
+                                                   FontSize="10" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" Grid.Column="1"/>
+                                    </Grid>
+                                    <Separator Width="134" Background="#2E6C7B" Margin="0,3,0,0"/>
+
+                                    <!-- Exam Date -->
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Date" FontSize="11"
+                                                   Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"
+                                                   Grid.Column="0"/>
+                                        <TextBlock Text="{Binding Exam.ScheduledAt, StringFormat=\{0:dd.MM.yyyy\}}"
+                                                   FontFamily="Cambria" Foreground="#2E6C7B"
+                                                   FontSize="10" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" Grid.Column="1"/>
+                                    </Grid>
+                                    <Separator Width="134" Background="#2E6C7B" Margin="0,3,0,0"/>
+
+                                    <!-- Exam Time -->
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Time" FontSize="11"
+                                                   Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"
+                                                   Grid.Column="0"/>
+                                        <TextBlock Text="{Binding Exam.ScheduledAt, StringFormat=\{0:HH:mm\}}"
+                                                   FontFamily="Cambria" Foreground="#2E6C7B"
+                                                   FontSize="10" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" Grid.Column="1"/>
+                                    </Grid>
+                                    <Separator Width="134" Background="#2E6C7B" Margin="0,3,0,0"/>
+
+                                    <!-- Professor -->
+                                    <Grid Margin="0,2,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Prof." FontSize="11"
+                                                   Foreground="#2E6C7B" FontFamily="Cambria" FontWeight="Bold"
+                                                   Grid.Column="0"/>
+                                        <TextBlock Text="{Binding Exam.ProfessorFullName}"
+                                                   FontFamily="Cambria" Foreground="#2E6C7B"
+                                                   FontSize="10" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" Grid.Column="1"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+
+                                </StackPanel>
+
+                                <!-- Action buttons -->
+                                <StackPanel Grid.Row="2" Orientation="Horizontal"
+                                            HorizontalAlignment="Center" Margin="0,0,0,2">
+                                    <!-- Enroll button: visible when not yet enrolled -->
+                                    <Button Command="{Binding DataContext.EnrollCommand,
+                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Exam.Id}"
+                                            Visibility="{Binding CanEnroll,
+                                                         Converter={StaticResource BoolToVisibilityConverter}}"
+                                            Content="Enroll"
+                                            Background="#27AE60" Foreground="#fff"
+                                            FontFamily="Cambria Math"
+                                            Width="68" Height="21" FontSize="9" FontWeight="Bold"
+                                            Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                    <!-- Cancel button: visible when already registered -->
+                                    <Button Command="{Binding DataContext.CancelEnrollmentCommand,
+                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Exam.Id}"
+                                            Visibility="{Binding IsRegistered,
+                                                         Converter={StaticResource BoolToVisibilityConverter}}"
+                                            Content="Cancel"
+                                            Background="#E74C3C" Foreground="#fff"
+                                            FontFamily="Cambria Math"
+                                            Width="68" Height="21" FontSize="9" FontWeight="Bold"
+                                            Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                </StackPanel>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Row 3: Pagination -->
+            <Grid Grid.Row="3" Height="26" Width="120"
+                  VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Margin="0,5,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Button Style="{StaticResource TransparentButtonStyle}"
+                        Content="&lt;"
+                        Foreground="#2E6C7B"
+                        Height="34" Width="24"
+                        FontWeight="Bold" FontSize="24"
+                        VerticalAlignment="Center"
+                        Grid.Column="0"
+                        Command="{Binding PreviousPageCommand}"/>
+                <Label Content="{Binding PageNumber}"
+                       Foreground="#2E6C7B"
+                       Height="40"
+                       FontWeight="Bold" FontSize="24"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+                       Grid.Column="1"
+                       Background="Transparent"/>
+                <Button Style="{StaticResource TransparentButtonStyle}"
+                        Content=">"
+                        Foreground="#2E6C7B"
+                        Height="34" Width="24"
+                        FontWeight="Bold" FontSize="24"
+                        VerticalAlignment="Center"
+                        Grid.Column="2"
+                        Command="{Binding NextPageCommand}"/>
+            </Grid>
+
+        </Grid>
+    </Grid>
+</UserControl>

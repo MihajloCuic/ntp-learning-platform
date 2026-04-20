@@ -2,12 +2,13 @@ use chrono::Utc;
 use shared::errors::AppError;
 use shared::NotificationClient;
 use shared::models::{
-    AnswerDto, AnswerStudentDto, CourseLevel, CreateExamBulkQuestionsDto, CreateExamDto,
-    CreateExamQuestionDto, CreateQuizBulkDto, CreateQuizQuestionDto, Exam, ExamEnrollment,
-    ExamEnrollmentStatus, ExamEnrollmentWithStudent, ExamFilter, ExamStatus,
-    ExamSubmissionResult, ExamWithDetails, QuestionWithAnswers, QuestionWithAnswersStudent,
-    Quiz, QuizWithQuestions, QuizWithQuestionsStudent, StudentCompletedCourse,
-    SubmissionResult, SubmitExamDto, SubmitQuizDto, UpdateExamDto, UserRole,
+    AnswerDto, AnswerStudentDto, CourseLevel, CourseTypeCount, CourseTypeStudentCount,
+    CreateExamBulkQuestionsDto, CreateExamDto, CreateExamQuestionDto, CreateQuizBulkDto,
+    CreateQuizQuestionDto, Exam, ExamEnrollment, ExamEnrollmentStatus, ExamEnrollmentWithStudent,
+    ExamFilter, ExamStatus, ExamSubmissionResult, ExamWithDetails, ProfessorExamPassRate,
+    QuestionWithAnswers, QuestionWithAnswersStudent, Quiz, QuizWithQuestions,
+    QuizWithQuestionsStudent, SkillLevel, StudentCompletedCourse, SubmissionResult, SubmitExamDto,
+    SubmitQuizDto, UpdateExamDto, UserRole,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -374,13 +375,42 @@ pub async fn create_exam(
         .map_err(AppError::from)
 }
 
+pub async fn create_exam_director(
+    pool: &PgPool,
+    dto: CreateExamDto,
+) -> Result<Exam, AppError> {
+    if dto.name.trim().is_empty() {
+        return Err(AppError::BadRequest("Exam name is required".to_string()));
+    }
+    if dto.duration_minutes <= 0 {
+        return Err(AppError::BadRequest("Duration must be positive".to_string()));
+    }
+    if dto.max_students <= 0 {
+        return Err(AppError::BadRequest("Max students must be positive".to_string()));
+    }
+    if dto.scheduled_at <= Utc::now() {
+        return Err(AppError::BadRequest("Scheduled time must be in the future".to_string()));
+    }
+    let professor_id = find_best_professor(pool, dto.course_type_id, &dto.level).await?;
+    repository::create_exam(pool, &dto, professor_id)
+        .await
+        .map_err(AppError::from)
+}
+
 pub async fn update_exam(
     pool: &PgPool,
     exam_id: Uuid,
     dto: UpdateExamDto,
     caller_id: Uuid,
+    caller_role: &UserRole,
 ) -> Result<Exam, AppError> {
-    let exam = get_exam_checked(pool, exam_id, caller_id).await?;
+    let exam = if *caller_role == UserRole::Director {
+        repository::find_exam_raw(pool, exam_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("Exam with id {exam_id} not found")))?
+    } else {
+        get_exam_checked(pool, exam_id, caller_id).await?
+    };
     check_can_modify_exam(&exam)?;
 
     repository::update_exam(pool, exam_id, &dto)
@@ -392,8 +422,15 @@ pub async fn delete_exam(
     pool: &PgPool,
     exam_id: Uuid,
     caller_id: Uuid,
+    caller_role: &UserRole,
 ) -> Result<(), AppError> {
-    let exam = get_exam_checked(pool, exam_id, caller_id).await?;
+    let exam = if *caller_role == UserRole::Director {
+        repository::find_exam_raw(pool, exam_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("Exam with id {exam_id} not found")))?
+    } else {
+        get_exam_checked(pool, exam_id, caller_id).await?
+    };
     check_can_modify_exam(&exam)?;
 
     let deleted = repository::delete_exam(pool, exam_id).await?;
@@ -751,9 +788,11 @@ pub async fn start_exam(
         .await?
         .ok_or_else(|| AppError::NotFound(format!("Exam with id {exam_id} not found")))?;
 
-    // Check the exam is within the start window
+    // Check the exam is within the start window.
+    // Students can start any time in [scheduled_at, scheduled_at + grace + duration].
     let now = Utc::now();
-    let window_end = exam.scheduled_at + chrono::Duration::minutes(EXAM_START_WINDOW_MINUTES);
+    let grace_end = exam.scheduled_at + chrono::Duration::minutes(EXAM_START_WINDOW_MINUTES);
+    let window_end = grace_end + chrono::Duration::minutes(exam.duration_minutes as i64);
 
     if now < exam.scheduled_at {
         return Err(AppError::BadRequest("Exam has not started yet".to_string()));
@@ -825,11 +864,16 @@ pub async fn submit_exam(
         ));
     }
 
-    // Check if time has expired
+    // Check if time has expired.
+    // Deadline = min(started_at + duration, scheduled_at + grace + duration).
+    // This ensures late starters get reduced time while on-time starters get full duration.
     let started_at = enrollment.started_at.ok_or_else(|| {
         AppError::InternalError("Missing started_at timestamp".to_string())
     })?;
-    let deadline = started_at + chrono::Duration::minutes(exam.duration_minutes as i64);
+    let rolling_deadline = started_at + chrono::Duration::minutes(exam.duration_minutes as i64);
+    let grace_end = exam.scheduled_at + chrono::Duration::minutes(EXAM_START_WINDOW_MINUTES);
+    let absolute_deadline = grace_end + chrono::Duration::minutes(exam.duration_minutes as i64);
+    let deadline = rolling_deadline.min(absolute_deadline);
     let now = Utc::now();
 
     if now > deadline {
@@ -919,7 +963,7 @@ pub async fn complete_exam(
                     "exam_results_available",
                     "Rezultati ispita su dostupni",
                     &format!("Rezultati za ispit '{name}' su objavljeni. Proverite svoje ocene."),
-                    None,
+                    Some(serde_json::json!({"entity_type": "exam", "entity_id": exam_id.to_string()})),
                 ).await;
             });
         }
@@ -938,7 +982,7 @@ pub async fn complete_exam(
                         "exam_top_performer",
                         "Čestitamo! Najbolji rezultat na ispitu",
                         &format!("Ostvarili ste najbolji rezultat na ispitu '{name}' ({score}/{max_score}). Čestitamo!"),
-                        None,
+                        Some(serde_json::json!({"entity_type": "exam", "entity_id": exam_id.to_string()})),
                     ).await;
                 });
             }
@@ -1008,13 +1052,14 @@ pub async fn close_expired_exams(pool: &PgPool, notifier: &NotificationClient) {
                     if !director_ids.is_empty() {
                         let n = notifier.clone();
                         let name = exam.name.clone();
+                        let exam_id_val = exam.id;
                         tokio::spawn(async move {
                             n.notify_bulk(
                                 &director_ids,
                                 "exam_needs_review",
                                 "Ispit čeka pregled",
                                 &format!("Ispit '{name}' je završen i čeka pregled rezultata."),
-                                None,
+                                Some(serde_json::json!({"entity_type": "exam", "entity_id": exam_id_val.to_string()})),
                             ).await;
                         });
                     }
@@ -1065,6 +1110,56 @@ fn check_can_modify_exam(exam: &Exam) -> Result<(), AppError> {
     Ok(())
 }
 
+fn skill_level_rank(level: &SkillLevel) -> i32 {
+    match level {
+        SkillLevel::Basic => 1,
+        SkillLevel::Intermediate => 2,
+        SkillLevel::Advanced => 3,
+    }
+}
+
+async fn find_best_professor(
+    pool: &PgPool,
+    course_type_id: Uuid,
+    exam_level: &CourseLevel,
+) -> Result<Uuid, AppError> {
+    let course_type_name = repository::find_course_type_name(pool, course_type_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Course type not found".to_string()))?;
+
+    let professors = repository::find_professors(pool).await?;
+    if professors.is_empty() {
+        return Err(AppError::NotFound("No professors found in the system".to_string()));
+    }
+
+    let exam_level_rank = level_rank(exam_level);
+
+    let mut candidates: Vec<(Uuid, bool, i32, i64)> = Vec::new();
+    for prof in &professors {
+        let eligible = prof.skills.iter().any(|s| {
+            s.name.to_lowercase() == course_type_name.to_lowercase()
+                && skill_level_rank(&s.level) >= exam_level_rank
+        });
+        let exam_count = repository::count_professor_active_exams(pool, prof.id)
+            .await
+            .unwrap_or(0);
+        let grade = prof.grade.unwrap_or(0);
+        candidates.push((prof.id, eligible, grade, exam_count));
+    }
+
+    // Prefer professors with matching skills, sorted by grade DESC then exam_count ASC
+    candidates.sort_by(|a, b| {
+        b.1.cmp(&a.1)
+            .then(b.2.cmp(&a.2))
+            .then(a.3.cmp(&b.3))
+    });
+
+    candidates
+        .first()
+        .map(|(id, _, _, _)| *id)
+        .ok_or_else(|| AppError::NotFound("No professors available".to_string()))
+}
+
 fn level_rank(level: &CourseLevel) -> i32 {
     match level {
         CourseLevel::Basic => 1,
@@ -1105,4 +1200,32 @@ async fn build_questions_with_answers(
         });
     }
     Ok(result)
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  Reports
+// ═══════════════════════════════════════════════════════════════
+
+pub async fn report_exam_course_type_counts(
+    pool: &PgPool,
+) -> Result<Vec<CourseTypeCount>, AppError> {
+    repository::report_exam_course_type_counts(pool)
+        .await
+        .map_err(AppError::from)
+}
+
+pub async fn report_exam_course_type_passes(
+    pool: &PgPool,
+) -> Result<Vec<CourseTypeStudentCount>, AppError> {
+    repository::report_exam_course_type_passes(pool)
+        .await
+        .map_err(AppError::from)
+}
+
+pub async fn report_professor_exam_pass_rates(
+    pool: &PgPool,
+) -> Result<Vec<ProfessorExamPassRate>, AppError> {
+    repository::report_professor_exam_pass_rates(pool)
+        .await
+        .map_err(AppError::from)
 }

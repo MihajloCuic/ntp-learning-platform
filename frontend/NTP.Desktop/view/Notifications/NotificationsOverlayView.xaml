@@ -1,0 +1,131 @@
+<UserControl x:Class="NTP.Desktop.view.Notifications.NotificationsOverlayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Notifications"
+             mc:Ignorable="d"
+             d:DesignHeight="489" d:DesignWidth="653">
+    <UserControl.Resources>
+        <Style x:Key="NotifItemButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="OuterBorder" Background="{TemplateBinding Background}"
+                                CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Stretch"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="OuterBorder" Property="Background" Value="#F0F8FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="White" CornerRadius="14" Padding="0">
+        <Border.Effect>
+            <DropShadowEffect Color="#000" Direction="315"
+                              ShadowDepth="4" BlurRadius="12" Opacity="0.25"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="16,12,16,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Notifications"
+                           FontFamily="Cambria" FontWeight="Bold" FontSize="17"
+                           Foreground="#2E6C7B" VerticalAlignment="Center"/>
+                <Button Grid.Column="1"
+                        Content="Mark all read"
+                        Command="{Binding MarkAllReadCommand}"
+                        FontFamily="Cambria" FontSize="11" FontWeight="Bold"
+                        Foreground="#2E6C7B"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Cursor="Hand"/>
+            </Grid>
+
+            <Separator Grid.Row="0" VerticalAlignment="Bottom" Background="#E0E8EB" Height="1"/>
+
+            <!-- Empty state -->
+            <TextBlock Grid.Row="1"
+                       Text="No notifications yet."
+                       FontFamily="Cambria" FontSize="13" Foreground="#7D7D7D"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+            <!-- List -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="8,6,8,6">
+                <ItemsControl ItemsSource="{Binding Notifications}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Margin="2,3"
+                                    Style="{StaticResource NotifItemButtonStyle}"
+                                    Command="{Binding DataContext.ClickCommand,
+                                              RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <Border Padding="10,8" CornerRadius="10"
+                                        BorderThickness="1"
+                                        BorderBrush="#E0E8EB">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#EAF4F7"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsRead}" Value="True">
+                                                    <Setter Property="Background" Value="White"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Grid.Column="0"
+                                                 Width="8" Height="8" Margin="0,6,10,0"
+                                                 VerticalAlignment="Top"
+                                                 Fill="#E74C3C"
+                                                 Visibility="{Binding IsRead, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"/>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Title}"
+                                                       FontFamily="Cambria" FontWeight="Bold" FontSize="13"
+                                                       Foreground="#1a3a45"
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Message}"
+                                                       FontFamily="Cambria" FontSize="11"
+                                                       Foreground="#445e66"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,3,0,0"/>
+                                            <TextBlock Text="{Binding CreatedAt, StringFormat=\{0:dd.MM.yyyy HH:mm\}}"
+                                                       FontFamily="Cambria" FontSize="10"
+                                                       Foreground="#7D7D7D"
+                                                       Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

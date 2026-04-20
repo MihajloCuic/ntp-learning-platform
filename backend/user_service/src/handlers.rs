@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::services;
 
+
 fn require_director(auth: &AuthenticatedUser) -> Result<(), AppError> {
     if auth.claims().role != UserRole::Director {
         return Err(AppError::Forbidden(
@@ -43,7 +44,8 @@ pub async fn get_users(
     query: web::Query<UserFilter>,
 ) -> Result<HttpResponse, AppError> {
     require_director(&auth)?;
-    let users = services::get_all_users(pool.get_ref(), query.into_inner().role).await?;
+    let filter = query.into_inner();
+    let users = services::get_all_users(pool.get_ref(), &filter).await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(users)))
 }
 

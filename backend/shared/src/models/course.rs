@@ -43,6 +43,7 @@ pub enum EnrollmentStatus {
     Pending,
     Accepted,
     Rejected,
+    DroppedOut,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::Type, PartialEq)]
@@ -75,6 +76,7 @@ pub struct Course {
     pub status: CourseStatus,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    pub completed_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
@@ -156,6 +158,7 @@ pub struct CourseWithDetails {
     pub status: CourseStatus,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    pub completed_at: Option<DateTime<Utc>>,
     pub course_type_name: String,
     pub professor_first_name: String,
     pub professor_last_name: String,
@@ -233,6 +236,18 @@ pub struct RejectEnrollmentDto {
 #[derive(Debug, Deserialize)]
 pub struct CreateCourseTypeDto {
     pub name: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RateProfessorDto {
+    pub rating: i16,
+}
+
+#[derive(Debug, Serialize)]
+pub struct MyRatingDto {
+    pub has_rated: bool,
+    pub rating: Option<i16>,
+    pub course_grade: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]

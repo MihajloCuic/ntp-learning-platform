@@ -1,0 +1,221 @@
+<UserControl x:Class="NTP.Desktop.view.Exams.CompleteExamView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Exams"
+             mc:Ignorable="d"
+             d:DesignHeight="489" d:DesignWidth="653">
+    <Grid>
+
+        <!-- ══ LOADING overlay ══ -->
+        <Grid Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter}}"
+              Background="#F0F8FA">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="Loading exam results..."
+                           FontSize="18" FontFamily="Cambria" FontWeight="Bold"
+                           Foreground="#2E6C7B" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding Error}"
+                           Foreground="#E74C3C" FontFamily="Cambria" FontSize="13"
+                           HorizontalAlignment="Center" Margin="0,10,0,0"
+                           TextWrapping="Wrap" MaxWidth="400"
+                           Visibility="{Binding Error, Converter={StaticResource StringToVisibilityConverter}}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ══ CONTENT ══ -->
+        <Grid Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter},
+                                              ConverterParameter=invert}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- ── Header bar ── -->
+            <Border Grid.Row="0" Background="#2E6C7B" Padding="14,9">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Back button -->
+                    <Button Grid.Column="0"
+                            Content="&#8592; Back"
+                            Style="{StaticResource SmallRoundedButtonStyle}"
+                            Background="#1e5060" Foreground="#fff"
+                            FontFamily="Cambria Math" FontWeight="Bold"
+                            Width="68" Height="26" FontSize="10"
+                            Margin="0,0,14,0"
+                            Command="{Binding BackCommand}"/>
+
+                    <!-- Exam info -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ExamName}"
+                                   FontSize="15" FontFamily="Cambria" FontWeight="Bold"
+                                   Foreground="#fff"/>
+                        <TextBlock Text="{Binding ExamInfo}"
+                                   FontSize="11" FontFamily="Cambria" Foreground="#cde8f0"/>
+                    </StackPanel>
+
+                    <!-- Status badge -->
+                    <Border Grid.Column="2" CornerRadius="6" Padding="10,4"
+                            VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#27AE60"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CanComplete}" Value="True">
+                                        <Setter Property="Background" Value="#E67E22"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock FontFamily="Cambria" FontSize="11" FontWeight="Bold"
+                                   Foreground="#fff">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Completed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanComplete}" Value="True">
+                                            <Setter Property="Text" Value="Grading Pending"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ── Error banner (after load) ── -->
+            <TextBlock Grid.Row="1"
+                       Text="{Binding Error}"
+                       Foreground="#E74C3C" FontFamily="Cambria" FontSize="12"
+                       Margin="20,8,20,0" TextWrapping="Wrap"
+                       Visibility="{Binding Error, Converter={StaticResource StringToVisibilityConverter}}"/>
+
+            <!-- ── Results table ── -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="20,10,20,0">
+                <StackPanel>
+
+                    <!-- Column headers -->
+                    <Grid Margin="8,0,8,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="70"/>
+                            <ColumnDefinition Width="90"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Student"
+                                   FontFamily="Cambria" FontSize="11" FontWeight="Bold"
+                                   Foreground="#2E6C7B"/>
+                        <TextBlock Grid.Column="1" Text="Email"
+                                   FontFamily="Cambria" FontSize="11" FontWeight="Bold"
+                                   Foreground="#2E6C7B"/>
+                        <TextBlock Grid.Column="2" Text="Score"
+                                   FontFamily="Cambria" FontSize="11" FontWeight="Bold"
+                                   Foreground="#2E6C7B" HorizontalAlignment="Center"/>
+                        <TextBlock Grid.Column="3" Text="Result"
+                                   FontFamily="Cambria" FontSize="11" FontWeight="Bold"
+                                   Foreground="#2E6C7B" HorizontalAlignment="Center"/>
+                    </Grid>
+                    <Separator Background="#C0D8E0" Margin="0,0,0,4"/>
+
+                    <!-- Result rows -->
+                    <ItemsControl ItemsSource="{Binding Results}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="6" Background="White"
+                                        Margin="0,3" Padding="8,7">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#000" Direction="315"
+                                                          ShadowDepth="1" BlurRadius="4" Opacity="0.10"/>
+                                    </Border.Effect>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="90"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Student name -->
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding StudentName}"
+                                                   FontFamily="Cambria" FontSize="13"
+                                                   Foreground="#1a3a45" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
+
+                                        <!-- Email -->
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding StudentEmail}"
+                                                   FontFamily="Cambria" FontSize="11"
+                                                   Foreground="#5a7a8a" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
+
+                                        <!-- Score -->
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding ScoreDisplay}"
+                                                   FontFamily="Cambria" FontSize="13" FontWeight="Bold"
+                                                   Foreground="#1a3a45"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                                        <!-- Pass / Fail badge -->
+                                        <Border Grid.Column="3" CornerRadius="4" Padding="6,2"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#E74C3C"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Passed}" Value="True">
+                                                            <Setter Property="Background" Value="#27AE60"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding StatusDisplay}"
+                                                       FontFamily="Cambria" FontSize="11" FontWeight="Bold"
+                                                       Foreground="#fff"/>
+                                        </Border>
+
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ── Footer ── -->
+            <Grid Grid.Row="3" Margin="20,8,20,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Summary -->
+                <TextBlock Grid.Column="0"
+                           Text="{Binding ResultsSummary}"
+                           FontFamily="Cambria" FontSize="11" Foreground="#7D7D7D"
+                           VerticalAlignment="Center"/>
+
+                <!-- Complete button (only shown when GradingPending) -->
+                <Button Grid.Column="1"
+                        Content="Complete Exam"
+                        Style="{StaticResource SmallRoundedButtonStyle}"
+                        Background="#27AE60" Foreground="#fff"
+                        FontFamily="Cambria Math" FontWeight="Bold"
+                        Width="130" Height="30" FontSize="11"
+                        Command="{Binding CompleteExamCommand}"
+                        Visibility="{Binding CanComplete, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </Grid>
+
+        </Grid>
+
+    </Grid>
+</UserControl>

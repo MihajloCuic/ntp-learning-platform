@@ -71,12 +71,33 @@ async fn main() -> std::io::Result<()> {
                         web::delete().to(handlers::delete_material),
                     ),
             )
+            // ── Reports (director only) — MUST be before /api/courses to avoid /{id} conflict ──
+            .service(
+                web::scope("/api/courses/reports")
+                    .route(
+                        "/course-type-counts",
+                        web::get().to(handlers::report_course_type_counts),
+                    )
+                    .route(
+                        "/course-type-completions",
+                        web::get().to(handlers::report_course_type_completions),
+                    )
+                    .route(
+                        "/professor-avg-grades",
+                        web::get().to(handlers::report_professor_avg_grades),
+                    )
+                    .route(
+                        "/dropout-by-level",
+                        web::get().to(handlers::report_dropout_by_level),
+                    ),
+            )
             // ── Courses ──
             .service(
                 web::scope("/api/courses")
                     // Static routes FIRST (before /{id})
                     .route("/my", web::get().to(handlers::my_courses))
                     .route("/enrolled", web::get().to(handlers::enrolled_courses))
+                    .route("/my-enrollments", web::get().to(handlers::my_enrollments))
                     // Collection routes
                     .route("", web::get().to(handlers::list_courses))
                     .route("", web::post().to(handlers::create_course))
@@ -85,6 +106,9 @@ async fn main() -> std::io::Result<()> {
                     .route("/{id}", web::put().to(handlers::update_course))
                     .route("/{id}", web::delete().to(handlers::delete_course))
                     .route("/{id}/publish", web::put().to(handlers::publish_course))
+                    .route("/{id}/complete", web::put().to(handlers::complete_course))
+                    .route("/{id}/rate", web::post().to(handlers::rate_professor))
+                    .route("/{id}/my-rating", web::get().to(handlers::get_my_rating))
                     // Lessons
                     .route("/{id}/lessons", web::get().to(handlers::list_lessons))
                     .route("/{id}/lessons", web::post().to(handlers::create_lesson))
