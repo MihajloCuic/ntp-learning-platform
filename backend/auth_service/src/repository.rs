@@ -1,5 +1,6 @@
-use shared::models::{RegisterDto, User, UserRole};
+use shared::models::{RegisterDto, Skill, User, UserRole};
 use sqlx::PgPool;
+use sqlx::types::Json;
 
 pub async fn register_user(
     pool: &PgPool,
@@ -43,8 +44,8 @@ pub async fn find_by_email_with_password(
     pool: &PgPool,
     email: &str,
 ) -> Result<Option<UserWithPassword>, sqlx::Error> {
-    let row = sqlx::query_as::<_, (uuid::Uuid, String, String, String, shared::models::UserRole, shared::models::Gender, chrono::NaiveDate, Option<String>, Option<String>, String)>(
-        "SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.gender, u.birthday, u.phone, u.skill, c.password_hash
+    let row = sqlx::query_as::<_, (uuid::Uuid, String, String, String, shared::models::UserRole, shared::models::Gender, chrono::NaiveDate, Option<String>, Json<Vec<Skill>>, Option<i32>, String)>(
+        "SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.gender, u.birthday, u.phone, u.skills, u.grade, c.password_hash
          FROM users u
          INNER JOIN credentials c ON u.id = c.user_id
          WHERE u.email = $1",
@@ -53,7 +54,7 @@ pub async fn find_by_email_with_password(
     .fetch_optional(pool)
     .await?;
 
-    Ok(row.map(|(id, email, first_name, last_name, role, gender, birthday, phone, skill, password_hash)| {
+    Ok(row.map(|(id, email, first_name, last_name, role, gender, birthday, phone, skills, grade, password_hash)| {
         UserWithPassword {
             user: User {
                 id,
@@ -64,7 +65,8 @@ pub async fn find_by_email_with_password(
                 gender,
                 birthday,
                 phone,
-                skill,
+                skills: skills.0,
+                grade,
             },
             password_hash,
         }

@@ -1,0 +1,133 @@
+<UserControl x:Class="NTP.Desktop.view.Exams.SmartExamMakingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Exams"
+             mc:Ignorable="d"
+             d:DesignHeight="489" d:DesignWidth="653">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="20,15,0,0">
+            <Button Style="{StaticResource TransparentButtonStyle}"
+                    Content="&lt;"
+                    Foreground="#2E6C7B"
+                    Height="30" Width="20"
+                    FontWeight="Bold" FontSize="22"
+                    VerticalAlignment="Center"
+                    Command="{Binding BackCommand}"
+                    Margin="0,0,8,0"/>
+            <Label Content="Create Smart Exam"
+                   FontSize="22" FontFamily="Cambria" FontWeight="Bold"
+                   Foreground="#2E6C7B" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <!-- Form -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="40,10,40,0">
+            <StackPanel>
+                <!-- Error / Success messages -->
+                <TextBlock Text="{Binding Error}"
+                           Foreground="#E74C3C" FontFamily="Cambria" FontSize="12"
+                           TextWrapping="Wrap" Margin="0,5,0,5"
+                           Visibility="{Binding Error, Converter={StaticResource StringToVisibilityConverter}}"/>
+                
+                <!-- Info label -->
+                <TextBlock Text="The system will automatically assign the best available professor based on skills and availability."
+                           Foreground="#7D7D7D" FontFamily="Cambria" FontSize="11"
+                           TextWrapping="Wrap" Margin="0,0,0,18"/>
+
+                <!-- Exam Name -->
+                <Label Content="Exam Name" FontWeight="SemiBold" Foreground="#2E6C7B"
+                       FontFamily="Cambria" FontSize="13" Padding="0,0,0,4"/>
+                <TextBox Width="320" HorizontalAlignment="Left"
+                         Style="{StaticResource RoundedTextBox}"
+                         Text="{Binding ExamName, UpdateSourceTrigger=PropertyChanged}"
+                         Height="28" Margin="0,0,0,14"/>
+
+                <!-- Course Type -->
+                <Label Content="Course Type" FontWeight="SemiBold" Foreground="#2E6C7B"
+                       FontFamily="Cambria" FontSize="13" Padding="0,0,0,4"/>
+                <ComboBox Width="320" HorizontalAlignment="Left"
+                          Style="{StaticResource ComboboxStyle}"
+                          SelectedItem="{Binding SelectedCourseType}"
+                          ItemsSource="{Binding CourseTypes}"
+                          DisplayMemberPath="Name"
+                          Height="28" Margin="0,0,0,14"/>
+
+                <!-- Level -->
+                <Label Content="Level" FontWeight="SemiBold" Foreground="#2E6C7B"
+                       FontFamily="Cambria" FontSize="13" Padding="0,0,0,4"/>
+                <ComboBox Width="320" HorizontalAlignment="Left"
+                          Style="{StaticResource ComboboxStyle}"
+                          SelectedItem="{Binding SelectedLevel}"
+                          ItemsSource="{Binding Levels}"
+                          Height="28" Margin="0,0,0,14"/>
+
+                <!-- Scheduled Date + Time -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <StackPanel Margin="0,0,20,0">
+                        <Label Content="Exam Date" FontWeight="SemiBold" Foreground="#2E6C7B"
+                               FontFamily="Cambria" FontSize="13" Padding="0,0,0,4"/>
+                        <DatePicker Width="150"
+                                    SelectedDate="{Binding ScheduledDate}"
+                                    Height="28"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Time (HH:mm)" FontWeight="SemiBold" Foreground="#2E6C7B"
+                               FontFamily="Cambria" FontSize="13" Padding="0,0,0,4"/>
+                        <ComboBox Width="110"
+                                  Style="{StaticResource ComboboxStyle}"
+                                  ItemsSource="{Binding TimeSlots}"
+                                  SelectedItem="{Binding ScheduledTime}"
+                                  Height="28"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Duration + Max Students -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <StackPanel Margin="0,0,20,0">
+                        <Label Content="Duration (minutes)" FontWeight="SemiBold" Foreground="#2E6C7B"
+                               FontFamily="Cambria" FontSize="13" Padding="0,0,0,4"/>
+                        <TextBox Width="150" HorizontalAlignment="Left"
+                                 Style="{StaticResource RoundedTextBox}"
+                                 Text="{Binding DurationMinutes, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="28"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="Max Students" FontWeight="SemiBold" Foreground="#2E6C7B"
+                               FontFamily="Cambria" FontSize="13" Padding="0,0,0,4"/>
+                        <TextBox Width="110" HorizontalAlignment="Left"
+                                 Style="{StaticResource RoundedTextBox}"
+                                 Text="{Binding MaxStudents, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="28"/>
+                    </StackPanel>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal"
+                    HorizontalAlignment="Center" Margin="0,10,0,15">
+            <Button Content="Cancel"
+                    Style="{StaticResource SmallRoundedButtonStyle}"
+                    Background="#7D7D7D" Foreground="#fff"
+                    FontFamily="Cambria Math" FontWeight="Bold"
+                    Width="90" Height="28" FontSize="11"
+                    Margin="0,0,12,0"
+                    Command="{Binding BackCommand}"/>
+            <Button Content="Create Exam"
+                    Style="{StaticResource SmallRoundedButtonStyle}"
+                    Background="#2E6C7B" Foreground="#fff"
+                    FontFamily="Cambria Math" FontWeight="Bold"
+                    Width="120" Height="28" FontSize="11"
+                    Command="{Binding CreateSmartExamCommand}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -82,6 +82,27 @@ async fn main() -> std::io::Result<()> {
                 web::scope("/api/exams/my")
                     .route("", web::get().to(handlers::list_my_exams)),
             )
+            // ── Exam — Director smart create ──
+            .service(
+                web::scope("/api/exams/smart")
+                    .route("", web::post().to(handlers::create_exam_director)),
+            )
+            // ── Reports (director only) — MUST be before /api/exams to avoid /{id} conflict ──
+            .service(
+                web::scope("/api/exams/reports")
+                    .route(
+                        "/course-type-counts",
+                        web::get().to(handlers::report_exam_course_type_counts),
+                    )
+                    .route(
+                        "/course-type-passes",
+                        web::get().to(handlers::report_exam_course_type_passes),
+                    )
+                    .route(
+                        "/professor-pass-rates",
+                        web::get().to(handlers::report_professor_exam_pass_rates),
+                    ),
+            )
             // ── Exam — CRUD & actions (MUST be after static paths) ──
             .service(
                 web::scope("/api/exams")

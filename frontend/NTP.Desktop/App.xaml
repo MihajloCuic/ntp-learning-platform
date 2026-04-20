@@ -1,0 +1,165 @@
+<Application x:Class="NTP.Desktop.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NTP.Desktop"
+             xmlns:viewModelUsers="clr-namespace:NTP.Desktop.viewModel.Users"
+             xmlns:viewUsers="clr-namespace:NTP.Desktop.view.Users"
+             xmlns:viewModelCourses="clr-namespace:NTP.Desktop.viewModel.Courses"
+             xmlns:viewCourses="clr-namespace:NTP.Desktop.view.Courses"
+             xmlns:viewModelExams="clr-namespace:NTP.Desktop.viewModel.Exams"
+             xmlns:viewExams="clr-namespace:NTP.Desktop.view.Exams"
+             xmlns:converter="clr-namespace:NTP.Desktop.converter"
+             xmlns:viewModelNotifications="clr-namespace:NTP.Desktop.viewModel.Notifications"
+             xmlns:viewNotifications="clr-namespace:NTP.Desktop.view.Notifications"
+             xmlns:viewModelReports="clr-namespace:NTP.Desktop.viewModel.Reports"
+             xmlns:viewReports="clr-namespace:NTP.Desktop.view.Reports"
+             xmlns:viewModelSearch="clr-namespace:NTP.Desktop.viewModel.Search"
+             xmlns:viewSearch="clr-namespace:NTP.Desktop.view.Search"
+             StartupUri="view/Users/Login.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="theme/ButtonThemes.xaml"/>
+                <ResourceDictionary Source="theme/MenuButtonTheme.xaml"/>
+                <ResourceDictionary Source="theme/TextBoxSearchTheme.xaml"/>
+                <ResourceDictionary Source="theme/RoundedTextBoxTheme.xaml"/>
+                <ResourceDictionary Source="theme/RoundedComboBoxTheme.xaml"/>
+                <ResourceDictionary Source="theme/RoundedDatePickerTheme.xaml"/>
+                <ResourceDictionary Source="theme/CustomRadioButtonTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <converter:BoolToColorConverter x:Key="BoolToColorConverter"/>
+            <converter:StringToVisibilityConverter x:Key="StringToVisibilityConverter"/>
+            <converter:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+            <converter:CourseDateTimeToStringConverter x:Key="CourseCardButtonTitleConverter"/>
+            <converter:ExamDateTimeToStringConverter x:Key="ExamCardButtonTitleConverter"/>
+            <converter:ExamResultsPassedToStringConverter x:Key="ExamResultsPassedToStringConverter"/>
+            <converter:CourseStatusToVisibilityConverter x:Key="CourseStatusToVisibilityConverter"/>
+            <converter:EnumToVisibilityConverter x:Key="EnumToVisibilityConverter"/>
+
+            <DataTemplate DataType="{x:Type viewModelUsers:LoginViewModel}">
+                <viewUsers:Login/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelUsers:RegisterViewModel}">
+                <viewUsers:Register/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:AvailableCoursesViewModel}">
+                <viewCourses:AvailableCoursesView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:CourseFilterViewModel}">
+                <viewCourses:CourseFilters/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:CourseSortingViewModel}">
+                <viewCourses:CourseSorting/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:CancelCourseFiltersViewModel}">
+                <viewCourses:CancelCourseFiltersView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:AvailableExamsViewModel}">
+                <viewExams:AvailableExamsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:ExamFilterViewModel}">
+                <viewExams:ExamFilterView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:ExamSortingViewModel}">
+                <viewExams:ExamSortingView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:CancelExamFiltersViewModel}">
+                <viewExams:CancelExamFiltersView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:StudentExamsViewModel}">
+                <viewExams:StudentExamsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:TeacherCoursesViewModel}">
+                <viewCourses:TeacherCoursesView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:AllCoursesViewModel}">
+                <viewCourses:AllCoursesView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:CourseDetailViewModel}">
+                <viewCourses:CourseDetailView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:CourseEnrollmentsViewModel}">
+                <viewCourses:CourseEnrollmentsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:EnrolledCoursesViewModel}">
+                <viewCourses:EnrolledCoursesView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:StudentCourseDetailViewModel}">
+                <viewCourses:StudentCourseDetailView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:TeacherExamsViewModel}">
+                <viewExams:TeacherExamsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:DirectorExamsViewModel}">
+                <viewExams:DirectorExamsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:SmartExamMakingViewModel}">
+                <viewExams:SmartExamMakingView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:CreateCourseViewModel}">
+                <viewCourses:CreateCourseView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:StartCourseViewModel}">
+                <viewCourses:StartCourseView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:CreateExamViewModel}">
+                <viewExams:CreateExamView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:GradeExamsViewModel}">
+                <viewExams:GradeExamsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:StartExamViewModel}">
+                <viewExams:StartExamView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:CompleteExamViewModel}">
+                <viewExams:CompleteExamView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelUsers:ActiveTeachersViewModel}">
+                <viewUsers:AllTeachersView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelUsers:TeacherFiltersViewModel}">
+                <viewUsers:TeacherFiltersView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelUsers:CancelTeacherFiltersViewModel}">
+                <viewUsers:CancelTeacherFiltersView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelUsers:SortingTeachersViewModel}">
+                <viewUsers:SortingTeachersView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelUsers:CreateTeacherViewModel}">
+                <viewUsers:CreateTeacherView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelNotifications:NotificationsOverlayViewModel}">
+                <viewNotifications:NotificationsOverlayView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelNotifications:CourseGradeNotificationViewModel}">
+                <viewNotifications:CourseGradeNotification/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelNotifications:ExamGradeNotificationViewModel}">
+                <viewNotifications:ExamGradeNotification/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelReports:ReportsViewModel}">
+                <viewReports:ReportsView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelReports:CartesianChartViewModel}">
+                <viewReports:CartesianChart/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelReports:PieChartViewModel}">
+                <viewReports:PieChart/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelCourses:CourseDetailReadOnlyViewModel}">
+                <viewCourses:CourseDetailReadOnlyView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelExams:ExamDetailReadOnlyViewModel}">
+                <viewExams:ExamDetailReadOnlyView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelUsers:TeacherDetailReadOnlyViewModel}">
+                <viewUsers:TeacherDetailReadOnlyView/>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type viewModelSearch:GlobalSearchViewModel}">
+                <viewSearch:GlobalSearchView/>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

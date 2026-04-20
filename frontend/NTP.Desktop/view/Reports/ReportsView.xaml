@@ -1,0 +1,140 @@
+<UserControl x:Class="NTP.Desktop.view.Reports.ReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Reports"
+             mc:Ignorable="d"
+             d:DesignHeight="489" d:DesignWidth="653">
+    <Grid Margin="40,30,40,40">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ── Top-left: Reports menu ── -->
+        <Border Background="#fff"
+                BorderThickness="0"
+                CornerRadius="20"
+                Height="218"
+                Margin="0,0,15,25">
+            <Border.Effect>
+                <DropShadowEffect Color="#000"
+                                  Direction="315"
+                                  ShadowDepth="5"
+                                  BlurRadius="10"
+                                  Opacity="0.5"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Reports" FontFamily="Cambria" FontSize="16" Margin="15,9,0,5"/>
+                <Separator Grid.Row="1"/>
+                <StackPanel Grid.Row="2">
+                    <RadioButton Content="Course Type Popularity"
+                                 Margin="15,14,0,0"
+                                 Command="{Binding ChooseReportCommand}"
+                                 CommandParameter="CourseTypePopularity"
+                                 Style="{StaticResource MenuButtonTheme}"/>
+                    <RadioButton Content="Course Type Completion"
+                                 Margin="15,9,0,0"
+                                 Command="{Binding ChooseReportCommand}"
+                                 CommandParameter="CourseTypeCompletion"
+                                 Style="{StaticResource MenuButtonTheme}"/>
+                    <RadioButton Content="Professor Performance"
+                                 Margin="15,9,0,0"
+                                 Command="{Binding ChooseReportCommand}"
+                                 CommandParameter="ProfessorPerformance"
+                                 Style="{StaticResource MenuButtonTheme}"/>
+                    <RadioButton Content="Dropout by Level"
+                                 Margin="15,9,0,0"
+                                 Command="{Binding ChooseReportCommand}"
+                                 CommandParameter="DropoutByLevel"
+                                 Style="{StaticResource MenuButtonTheme}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ── Top-right: Report Details ── -->
+        <Border Background="#fff"
+                BorderThickness="0"
+                CornerRadius="20"
+                Height="218"
+                Grid.Column="1"
+                Margin="15,0,0,25">
+            <Border.Effect>
+                <DropShadowEffect Color="#000"
+                      Direction="315"
+                      ShadowDepth="5"
+                      BlurRadius="10"
+                      Opacity="0.5"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Report Details" FontFamily="Cambria" FontSize="16" Margin="15,9,0,5"/>
+                <Separator Grid.Row="1"/>
+                <TextBlock Text="Cartesian chart:"
+                           FontSize="13" FontFamily="Cambria" FontWeight="Bold"
+                           Grid.Row="2" Margin="15,15,15,0"
+                           Visibility="{Binding ReportDetailsVisibility}"/>
+                <TextBlock Text="{Binding Chart1Description}"
+                           FontSize="13" FontFamily="Cambria"
+                           TextWrapping="Wrap"
+                           Grid.Row="3" Margin="15,3,15,0"
+                           Visibility="{Binding ReportDetailsVisibility}"/>
+                <TextBlock Text="Pie chart:"
+                           FontSize="13" FontFamily="Cambria" FontWeight="Bold"
+                           Grid.Row="4" Margin="15,10,15,0"
+                           Visibility="{Binding ReportDetailsVisibility}"/>
+                <TextBlock Text="{Binding Chart2Description}"
+                           FontSize="13" FontFamily="Cambria"
+                           TextWrapping="Wrap"
+                           Grid.Row="5" Margin="15,3,15,0"
+                           Visibility="{Binding ReportDetailsVisibility}"/>
+            </Grid>
+        </Border>
+
+        <!-- ── Bottom: Charts ── -->
+        <Border Background="#fff"
+                BorderThickness="0"
+                CornerRadius="20"
+                Grid.ColumnSpan="2"
+                Grid.Row="1"
+                Margin="0,0,0,0">
+            <Border.Effect>
+                <DropShadowEffect Color="#000"
+                      Direction="315"
+                      ShadowDepth="5"
+                      BlurRadius="10"
+                      Opacity="0.5"/>
+            </Border.Effect>
+            <Grid Margin="15,15,15,15">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <ContentControl Content="{Binding CartesianChart}"
+                                Visibility="{Binding CartesianChartVisibility}"
+                                Margin="0,0,10,0"/>
+                <ContentControl Content="{Binding PieChart}"
+                                Visibility="{Binding PieChartVisibility}"
+                                Grid.Column="1"
+                                Margin="10,0,0,0"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,7 +1,8 @@
 use shared::models::{
-    Exam, ExamAnswer, ExamEnrollment,
-    ExamEnrollmentWithStudent, ExamFilter, ExamQuestion, ExamStatus, ExamWithDetails, Quiz,
-    QuizAnswer, QuizQuestion, QuizSubmission, StudentCompletedCourse,
+    CourseTypeCount, CourseTypeStudentCount, Exam, ExamAnswer, ExamEnrollment,
+    ExamEnrollmentWithStudent, ExamFilter, ExamQuestion, ExamStatus, ExamWithDetails,
+    ProfessorExamPassRate, Quiz, QuizAnswer, QuizQuestion, QuizSubmission, StudentCompletedCourse,
+    User,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -394,7 +395,7 @@ pub async fn find_exam_enrollment(
     student_id: Uuid,
 ) -> Result<Option<ExamEnrollment>, sqlx::Error> {
     sqlx::query_as::<_, ExamEnrollment>(
-        "SELECT * FROM exam_enrollments WHERE exam_id = $1 AND student_id = $2",
+        "SELECT * FROM exam_enrollments WHERE exam_id = $1 AND student_id = $2 AND status != 'cancelled'",
     )
     .bind(exam_id)
     .bind(student_id)
@@ -441,7 +442,15 @@ pub async fn create_exam_enrollment(
 ) -> Result<ExamEnrollment, sqlx::Error> {
     sqlx::query_as::<_, ExamEnrollment>(
         "INSERT INTO exam_enrollments (exam_id, student_id)
-         VALUES ($1, $2) RETURNING *",
+         VALUES ($1, $2)
+         ON CONFLICT (exam_id, student_id) DO UPDATE
+             SET status      = 'registered',
+                 enrolled_at = NOW(),
+                 started_at  = NULL,
+                 submitted_at = NULL,
+                 score       = NULL,
+                 max_score   = NULL
+         RETURNING *",
     )
     .bind(exam_id)
     .bind(student_id)
@@ -657,6 +666,34 @@ pub async fn find_director_ids(pool: &PgPool) -> Result<Vec<Uuid>, sqlx::Error> 
     Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
+pub async fn find_professors(pool: &PgPool) -> Result<Vec<User>, sqlx::Error> {
+    sqlx::query_as::<_, User>(
+        "SELECT * FROM users WHERE role = 'professor'"
+    )
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn find_course_type_name(pool: &PgPool, id: Uuid) -> Result<Option<String>, sqlx::Error> {
+    let row: Option<(String,)> = sqlx::query_as(
+        "SELECT name FROM course_types WHERE id = $1"
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|(name,)| name))
+}
+
+pub async fn count_professor_active_exams(pool: &PgPool, professor_id: Uuid) -> Result<i64, sqlx::Error> {
+    let row: (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM exams WHERE professor_id = $1 AND status NOT IN ('completed', 'grading_pending')"
+    )
+    .bind(professor_id)
+    .fetch_one(pool)
+    .await?;
+    Ok(row.0)
+}
+
 /// Check if student is enrolled (accepted) in the course that owns this lesson
 pub async fn is_student_enrolled_in_lesson_course(
     pool: &PgPool,
@@ -675,4 +712,79 @@ pub async fn is_student_enrolled_in_lesson_course(
     .fetch_one(pool)
     .await?;
     Ok(row.0)
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  Reports
+// ═══════════════════════════════════════════════════════════════
+
+pub async fn report_exam_course_type_counts(
+    pool: &PgPool,
+) -> Result<Vec<CourseTypeCount>, sqlx::Error> {
+    sqlx::query_as::<_, CourseTypeCount>(
+        r#"
+        SELECT ct.id AS course_type_id, ct.name,
+               COUNT(e.id)::bigint AS count
+        FROM course_types ct
+        LEFT JOIN exams e ON e.course_type_id = ct.id
+        GROUP BY ct.id, ct.name
+        ORDER BY ct.name
+        "#,
+    )
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn report_exam_course_type_passes(
+    pool: &PgPool,
+) -> Result<Vec<CourseTypeStudentCount>, sqlx::Error> {
+    sqlx::query_as::<_, CourseTypeStudentCount>(
+        r#"
+        SELECT ct.id AS course_type_id, ct.name,
+               COUNT(DISTINCT ee.student_id)::bigint AS student_count
+        FROM course_types ct
+        LEFT JOIN exams e ON e.course_type_id = ct.id
+        LEFT JOIN exam_enrollments ee
+               ON ee.exam_id = e.id
+              AND ee.status = 'submitted'
+              AND ee.max_score IS NOT NULL
+              AND ee.max_score > 0
+              AND ee.score IS NOT NULL
+              AND (ee.score::float8 / ee.max_score::float8) >= 0.6
+        GROUP BY ct.id, ct.name
+        ORDER BY ct.name
+        "#,
+    )
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn report_professor_exam_pass_rates(
+    pool: &PgPool,
+) -> Result<Vec<ProfessorExamPassRate>, sqlx::Error> {
+    sqlx::query_as::<_, ProfessorExamPassRate>(
+        r#"
+        SELECT u.id AS professor_id,
+               AVG(
+                   CASE WHEN ee.status = 'submitted'
+                             AND ee.max_score IS NOT NULL
+                             AND ee.max_score > 0
+                             AND ee.score IS NOT NULL
+                             AND (ee.score::float8 / ee.max_score::float8) >= 0.6
+                        THEN 1.0
+                        WHEN ee.id IS NOT NULL THEN 0.0
+                        ELSE NULL
+                   END
+               )::float8 AS avg_pass_rate,
+               COUNT(DISTINCT e.id)::bigint AS exam_count
+        FROM users u
+        LEFT JOIN exams e ON e.professor_id = u.id
+        LEFT JOIN exam_enrollments ee ON ee.exam_id = e.id
+        WHERE u.role = 'professor'
+        GROUP BY u.id
+        ORDER BY u.last_name, u.first_name
+        "#,
+    )
+    .fetch_all(pool)
+    .await
 }

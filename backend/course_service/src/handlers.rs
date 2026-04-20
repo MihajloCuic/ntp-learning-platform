@@ -5,7 +5,7 @@ use serde::Deserialize;
 use shared::errors::AppError;
 use shared::models::{
     AddYoutubeMaterialDto, CourseFilter, CreateCourseDto, CreateCourseTypeDto, CreateLessonDto,
-    RejectEnrollmentDto, UpdateCourseDto, UpdateLessonDto, UserRole,
+    RateProfessorDto, RejectEnrollmentDto, UpdateCourseDto, UpdateLessonDto, UserRole,
 };
 use shared::{ApiResponse, AuthenticatedUser, NotificationClient};
 use sqlx::PgPool;
@@ -204,6 +204,24 @@ pub async fn publish_course(
     Ok(HttpResponse::Ok().json(ApiResponse::with_message(course, "Course published successfully")))
 }
 
+pub async fn complete_course(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+    path: web::Path<Uuid>,
+    notifier: web::Data<NotificationClient>,
+) -> Result<HttpResponse, AppError> {
+    require_professor_or_director(&auth)?;
+    let course = services::complete_course(
+        pool.get_ref(),
+        path.into_inner(),
+        auth.user_id(),
+        &auth.claims().role,
+        notifier.get_ref(),
+    )
+    .await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::with_message(course, "Course completed successfully")))
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  Lessons
 // ═══════════════════════════════════════════════════════════════
@@ -277,6 +295,15 @@ pub async fn delete_lesson(
 // ═══════════════════════════════════════════════════════════════
 //  Enrollments
 // ═══════════════════════════════════════════════════════════════
+
+pub async fn my_enrollments(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_student(&auth)?;
+    let enrollments = services::my_enrollments(pool.get_ref(), auth.user_id()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(enrollments)))
+}
 
 pub async fn enroll(
     pool: web::Data<PgPool>,
@@ -508,4 +535,72 @@ pub async fn delete_material(
     )
     .await?;
     Ok(HttpResponse::NoContent().finish())
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  Professor Ratings
+// ═══════════════════════════════════════════════════════════════
+
+pub async fn rate_professor(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+    path: web::Path<Uuid>,
+    body: web::Json<RateProfessorDto>,
+) -> Result<HttpResponse, AppError> {
+    if auth.claims().role != UserRole::Student {
+        return Err(AppError::Forbidden(
+            "Only students can rate professors".to_string(),
+        ));
+    }
+    services::rate_professor(pool.get_ref(), path.into_inner(), auth.user_id(), body.rating).await?;
+    Ok(HttpResponse::Ok().json(serde_json::json!({"success": true, "message": "Rating submitted successfully"})))
+}
+
+pub async fn get_my_rating(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+    path: web::Path<Uuid>,
+) -> Result<HttpResponse, AppError> {
+    let dto = services::get_my_rating(pool.get_ref(), path.into_inner(), auth.user_id()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(dto)))
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  Reports (director only)
+// ═══════════════════════════════════════════════════════════════
+
+pub async fn report_course_type_counts(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let data = services::report_course_type_counts(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(data)))
+}
+
+pub async fn report_course_type_completions(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let data = services::report_course_type_completions(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(data)))
+}
+
+pub async fn report_professor_avg_grades(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let data = services::report_professor_avg_grades(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(data)))
+}
+
+pub async fn report_dropout_by_level(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let data = services::report_dropout_by_level(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(data)))
 }

@@ -117,6 +117,7 @@ services:
       SERVICE_PORT: 8080
       NOTIFICATION_SERVICE_URL: http://notification_service:8080
       RUST_LOG: ${RUST_LOG:-info}
+      TZ: ${TZ:-Europe/Belgrade}
     depends_on:
       postgres:
         condition: service_healthy

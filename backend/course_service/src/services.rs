@@ -2,9 +2,10 @@ use chrono::Utc;
 use shared::errors::AppError;
 use shared::models::{
     AddYoutubeMaterialDto, Course, CourseEnrollment, CourseFilter, CourseStatus, CourseType,
-    CourseWithDetails, CreateCourseDto, CreateCourseTypeDto, CreateLessonDto, EnrollmentStatus,
-    EnrollmentWithStudent, Lesson, Material, MaterialResponse, MaterialType, RejectEnrollmentDto,
-    UpdateCourseDto, UpdateLessonDto, UserRole,
+    CourseTypeCount, CourseTypeStudentCount, CourseWithDetails, CreateCourseDto,
+    CreateCourseTypeDto, CreateLessonDto, DropoutByLevel, EnrollmentStatus, EnrollmentWithStudent,
+    Lesson, Material, MaterialResponse, MaterialType, MyRatingDto, ProfessorCourseGrade,
+    RejectEnrollmentDto, UpdateCourseDto, UpdateLessonDto, UserRole,
 };
 use shared::NotificationClient;
 use sqlx::PgPool;
@@ -151,13 +152,14 @@ pub async fn create_course(
     if *caller_role == UserRole::Director {
         let n = notifier.clone();
         let name = course.name.clone();
+        let course_id = course.id;
         tokio::spawn(async move {
             n.notify(
                 &professor_id,
                 "course_assigned",
                 "Dodeljen vam je novi kurs",
                 &format!("Direktor vam je dodelio kurs '{name}'."),
-                None,
+                Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
             ).await;
         });
     }
@@ -191,7 +193,7 @@ pub async fn update_course(
                 "course_modified",
                 "Kurs je izmenjen",
                 &format!("Kurs '{name}' na koji ste prijavljeni je izmenjen."),
-                None,
+                Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
             ).await;
         });
     }
@@ -207,7 +209,7 @@ pub async fn update_course(
                 "course_modified_by_director",
                 "Direktor je izmenio vaš kurs",
                 &format!("Direktor je izmenio kurs '{name}'."),
-                None,
+                Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
             ).await;
         });
     }
@@ -287,6 +289,69 @@ pub async fn publish_course(
     repository::update_course_status(pool, course_id, &CourseStatus::EnrollmentOpen)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("Course with id {course_id} not found")))
+}
+
+pub async fn complete_course(
+    pool: &PgPool,
+    course_id: Uuid,
+    caller_id: Uuid,
+    caller_role: &UserRole,
+    notifier: &NotificationClient,
+) -> Result<Course, AppError> {
+    let course = get_course_raw_checked(pool, course_id, caller_id, caller_role).await?;
+
+    if course.status == CourseStatus::Draft {
+        return Err(AppError::BadRequest("Cannot complete a draft course".to_string()));
+    }
+    if course.status == CourseStatus::Completed {
+        return Err(AppError::BadRequest("Course is already completed".to_string()));
+    }
+
+    let completed = repository::update_course_status(pool, course_id, &CourseStatus::Completed)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("Course with id {course_id} not found")))?;
+
+    let student_ids = repository::find_accepted_student_ids(pool, course_id).await.unwrap_or_default();
+    let is_director = *caller_role == UserRole::Director;
+    let course_name = completed.name.clone();
+
+    for student_id in student_ids {
+        let grade = repository::calculate_student_course_grade(pool, course_id, student_id)
+            .await
+            .unwrap_or(0.0);
+        let _ = repository::update_enrollment_grade(pool, course_id, student_id, grade).await;
+
+        let n = notifier.clone();
+        let name = course_name.clone();
+        let notif_type = if is_director { "course_completed_director" } else { "course_completed" };
+        let grade_str = format!("{:.1}", grade);
+        tokio::spawn(async move {
+            n.notify(
+                &student_id,
+                notif_type,
+                &format!("Kurs '{}' je završen", name),
+                &format!("Kurs '{}' je završen. Vaša ocjena: {}%.", name, grade_str),
+                Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
+            ).await;
+        });
+    }
+
+    if is_director {
+        let prof_id = course.professor_id;
+        let n = notifier.clone();
+        let name = course_name.clone();
+        tokio::spawn(async move {
+            n.notify(
+                &prof_id,
+                "course_completed_professor",
+                "Kurs je završen",
+                &format!("Direktor je označio vaš kurs '{}' kao završen.", name),
+                Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
+            ).await;
+        });
+    }
+
+    Ok(completed)
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -458,7 +523,7 @@ pub async fn enroll(
             "new_enrollment_request",
             "Nov zahtev za upis",
             &format!("Student se prijavio za kurs '{name}'. Pregledajte prijave."),
-            None,
+            Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
         ).await;
     });
 
@@ -483,12 +548,32 @@ pub async fn unenroll(
         ));
     }
 
-    let deleted = repository::delete_enrollment(pool, course_id, student_id).await?;
-    if !deleted {
-        return Err(AppError::NotFound(
-            "You are not enrolled in this course".to_string(),
-        ));
+    let enrollment = repository::find_enrollment(pool, course_id, student_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("You are not enrolled in this course".to_string()))?;
+
+    match enrollment.status {
+        // Cancel pending enrollment — remove the record entirely so the student can re-apply
+        EnrollmentStatus::Pending => {
+            repository::delete_enrollment(pool, course_id, student_id).await?;
+        }
+        // Dropout from accepted enrollment — keep the record as dropped_out so course stays hidden
+        EnrollmentStatus::Accepted => {
+            repository::update_enrollment_status(
+                pool,
+                enrollment.id,
+                EnrollmentStatus::DroppedOut,
+                None,
+            )
+            .await?;
+        }
+        _ => {
+            return Err(AppError::BadRequest(
+                "Cannot unenroll from this enrollment".to_string(),
+            ));
+        }
     }
+
     Ok(())
 }
 
@@ -570,7 +655,7 @@ pub async fn accept_enrollment(
             "enrollment_accepted",
             "Primljeni ste na kurs",
             &format!("Vaša prijava za kurs '{name}' je prihvaćena."),
-            None,
+            Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
         ).await;
     });
 
@@ -638,7 +723,7 @@ pub async fn reject_enrollment(
             "enrollment_rejected",
             "Prijava odbijena",
             &format!("Vaša prijava za kurs '{name}' je odbijena. Razlog: {reason}"),
-            None,
+            Some(serde_json::json!({"entity_type": "course", "entity_id": course_id.to_string()})),
         ).await;
     });
 
@@ -650,6 +735,15 @@ pub async fn enrolled_courses(
     student_id: Uuid,
 ) -> Result<Vec<CourseWithDetails>, AppError> {
     repository::find_enrolled_courses_for_student(pool, student_id)
+        .await
+        .map_err(AppError::from)
+}
+
+pub async fn my_enrollments(
+    pool: &PgPool,
+    student_id: Uuid,
+) -> Result<Vec<CourseEnrollment>, AppError> {
+    repository::find_enrollments_for_student(pool, student_id)
         .await
         .map_err(AppError::from)
 }
@@ -901,4 +995,112 @@ fn check_can_modify(course: &Course) -> Result<(), AppError> {
     }
 
     Ok(())
+}
+
+pub async fn rate_professor(
+    pool: &PgPool,
+    course_id: Uuid,
+    student_id: Uuid,
+    rating: i16,
+) -> Result<(), AppError> {
+    if !(1..=5).contains(&rating) {
+        return Err(AppError::BadRequest(
+            "Rating must be between 1 and 5".to_string(),
+        ));
+    }
+
+    let course = repository::find_course_by_id(pool, course_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("Course {course_id} not found")))?;
+
+    if course.status != CourseStatus::Completed {
+        return Err(AppError::BadRequest(
+            "Course is not completed yet".to_string(),
+        ));
+    }
+
+    if let Some(completed_at) = course.completed_at {
+        if (Utc::now() - completed_at).num_days() > 7 {
+            return Err(AppError::BadRequest(
+                "Rating period has expired (7 days after course completion)".to_string(),
+            ));
+        }
+    }
+
+    let enrollment = repository::find_enrollment(pool, course_id, student_id).await?;
+    match enrollment {
+        None => {
+            return Err(AppError::Forbidden(
+                "You are not enrolled in this course".to_string(),
+            ))
+        }
+        Some(e) if e.status == EnrollmentStatus::Rejected => {
+            return Err(AppError::Forbidden(
+                "Your enrollment was rejected".to_string(),
+            ))
+        }
+        _ => {}
+    }
+
+    repository::save_professor_rating(pool, course_id, student_id, rating).await?;
+
+    // Recalculate professor's overall grade (1-5 avg × 2 → 2-10 scale)
+    let _ = repository::update_professor_average_grade(pool, course.professor_id).await;
+
+    Ok(())
+}
+
+pub async fn get_my_rating(
+    pool: &PgPool,
+    course_id: Uuid,
+    student_id: Uuid,
+) -> Result<MyRatingDto, AppError> {
+    let enrollment = repository::find_enrollment(pool, course_id, student_id).await?;
+    if enrollment.is_none() {
+        return Err(AppError::Forbidden(
+            "You are not enrolled in this course".to_string(),
+        ));
+    }
+    let rating = repository::get_my_rating(pool, course_id, student_id).await?;
+    let course_grade = match repository::get_enrollment_grade(pool, course_id, student_id).await.ok().flatten() {
+        Some(g) => Some(g),
+        None => repository::calculate_student_course_grade(pool, course_id, student_id).await.ok(),
+    };
+    Ok(MyRatingDto {
+        has_rated: rating.is_some(),
+        rating,
+        course_grade,
+    })
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  Reports
+// ═══════════════════════════════════════════════════════════════
+
+pub async fn report_course_type_counts(pool: &PgPool) -> Result<Vec<CourseTypeCount>, AppError> {
+    repository::report_course_type_counts(pool)
+        .await
+        .map_err(AppError::from)
+}
+
+pub async fn report_course_type_completions(
+    pool: &PgPool,
+) -> Result<Vec<CourseTypeStudentCount>, AppError> {
+    repository::report_course_type_completions(pool)
+        .await
+        .map_err(AppError::from)
+}
+
+pub async fn report_professor_avg_grades(
+    pool: &PgPool,
+) -> Result<Vec<ProfessorCourseGrade>, AppError> {
+    repository::report_professor_avg_grades(pool)
+        .await
+        .map_err(AppError::from)
+}
+
+pub async fn report_dropout_by_level(pool: &PgPool) -> Result<Vec<DropoutByLevel>, AppError> {
+    repository::report_dropout_by_level(pool)
+        .await
+        .map_err(AppError::from)
 }

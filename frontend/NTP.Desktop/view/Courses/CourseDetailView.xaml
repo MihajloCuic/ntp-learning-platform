@@ -1,0 +1,764 @@
+<UserControl x:Class="NTP.Desktop.view.Courses.CourseDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:NTP.Desktop.view.Courses"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="900">
+    <Grid Margin="15,10,15,10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Course header -->
+        <Border Grid.Row="0"
+                Background="White"
+                CornerRadius="12"
+                Padding="15,10"
+                Margin="0,0,0,10">
+            <Border.Effect>
+                <DropShadowEffect Color="#000" Direction="315" ShadowDepth="3" BlurRadius="8" Opacity="0.3"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="{Binding Course.Name}"
+                               FontFamily="Cambria"
+                               FontWeight="Bold"
+                               FontSize="22"
+                               Foreground="#2E6C7B"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock Text="Level: " FontFamily="Cambria" FontWeight="Bold" Foreground="#2E6C7B"/>
+                        <TextBlock Text="{Binding Course.Level}" FontFamily="Cambria" Foreground="#2E6C7B" Margin="0,0,15,0"/>
+                        <TextBlock Text="Type: " FontFamily="Cambria" FontWeight="Bold" Foreground="#2E6C7B"/>
+                        <TextBlock Text="{Binding Course.CourseTypeName}" FontFamily="Cambria" Foreground="#2E6C7B" Margin="0,0,15,0"/>
+                        <TextBlock Text="Duration: " FontFamily="Cambria" FontWeight="Bold" Foreground="#2E6C7B"/>
+                        <TextBlock Text="{Binding Course.DurationWeeks, StringFormat='{}{0} weeks'}" FontFamily="Cambria" Foreground="#2E6C7B" Margin="0,0,15,0"/>
+                        <TextBlock Text="Status: " FontFamily="Cambria" FontWeight="Bold" Foreground="#2E6C7B"/>
+                        <TextBlock Text="{Binding StatusText}" FontFamily="Cambria" Foreground="#2E6C7B" FontWeight="Bold"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Enrollments"
+                            Visibility="{Binding Course.Status, Converter={StaticResource CourseStatusToVisibilityConverter}}"
+                            Command="{Binding OpenEnrollmentsCommand}"
+                            Background="#5C6BC0" Foreground="#fff"
+                            FontFamily="Cambria" FontWeight="Bold" FontSize="13"
+                            Height="30" Width="115"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SmallRoundedButtonStyle}"/>
+                    <Button Content="Publish"
+                            Command="{Binding PublishCourseCommand}"
+                            Visibility="{Binding PublishButtonVisible}"
+                            Background="#2E6C7B" Foreground="#fff"
+                            FontFamily="Cambria" FontWeight="Bold" FontSize="13"
+                            Height="30" Width="90"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SmallRoundedButtonStyle}"/>
+                    <Button Content="Complete"
+                            Command="{Binding CompleteCourseCommand}"
+                            Visibility="{Binding CompleteCourseButtonVisible}"
+                            Background="#1B5E20" Foreground="#fff"
+                            FontFamily="Cambria" FontWeight="Bold" FontSize="13"
+                            Height="30" Width="100"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SmallRoundedButtonStyle}"/>
+                    <Button Command="{Binding ToggleEditFormCommand}"
+                            Background="#F57C00" Foreground="#fff"
+                            FontFamily="Cambria" FontWeight="Bold" FontSize="13"
+                            Height="30" Width="70"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SmallRoundedButtonStyle}">
+                        <Button.Content>
+                            <TextBlock>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Edit"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEditFormOpen}" Value="True">
+                                                <Setter Property="Text" Value="▲ Edit"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Button.Content>
+                    </Button>
+                    <Button Content="Delete"
+                            Command="{Binding DeleteCourseCommand}"
+                            Background="#C62828" Foreground="#fff"
+                            FontFamily="Cambria" FontWeight="Bold" FontSize="13"
+                            Height="30" Width="75"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SmallRoundedButtonStyle}"/>
+                    <Button Content="Back"
+                            Command="{Binding BackCommand}"
+                            Background="#888" Foreground="#fff"
+                            FontFamily="Cambria" FontSize="13"
+                            Height="30" Width="70"
+                            Style="{StaticResource SmallRoundedButtonStyle}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 1: Inline Edit Form (collapsed by default) -->
+        <Border Grid.Row="1"
+                Visibility="{Binding EditFormVisible}"
+                Background="White"
+                CornerRadius="12"
+                Padding="15,12"
+                Margin="0,0,0,10">
+            <Border.Effect>
+                <DropShadowEffect Color="#000" Direction="315" ShadowDepth="3" BlurRadius="8" Opacity="0.3"/>
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock Text="Edit Course"
+                           FontFamily="Cambria" FontWeight="Bold" FontSize="16"
+                           Foreground="#F57C00" Margin="0,0,0,10"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Course Name" FontFamily="Cambria" FontWeight="Bold" FontSize="13" Foreground="#333"/>
+                        <TextBox Style="{StaticResource RoundedTextBox}"
+                                 Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="30" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Level" FontFamily="Cambria" FontWeight="Bold" FontSize="13" Foreground="#333"/>
+                        <ComboBox Style="{StaticResource ComboboxStyle}"
+                                  Height="30" Margin="0,4,0,0"
+                                  ItemsSource="{Binding Levels}"
+                                  SelectedItem="{Binding EditSelectedLevel}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="Course Type" FontFamily="Cambria" FontWeight="Bold" FontSize="13" Foreground="#333"/>
+                        <ComboBox Style="{StaticResource ComboboxStyle}"
+                                  Height="30" Margin="0,4,0,0"
+                                  ItemsSource="{Binding EditCourseTypes}"
+                                  SelectedItem="{Binding EditSelectedCourseType}"
+                                  DisplayMemberPath="Name"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3">
+                        <TextBlock Text="Start Date" FontFamily="Cambria" FontWeight="Bold" FontSize="13" Foreground="#333"/>
+                        <DatePicker SelectedDate="{Binding EditStartDate}"
+                                    Height="30" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Max Students" FontFamily="Cambria" FontWeight="Bold" FontSize="13" Foreground="#333"/>
+                        <TextBox Style="{StaticResource RoundedTextBox}"
+                                 Text="{Binding EditMaxStudents, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="30" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Duration (weeks)" FontFamily="Cambria" FontWeight="Bold" FontSize="13" Foreground="#333"/>
+                        <TextBox Style="{StaticResource RoundedTextBox}"
+                                 Text="{Binding EditDurationWeeks, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="30" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="Description (optional)" FontFamily="Cambria" FontWeight="Bold" FontSize="13" Foreground="#333"/>
+                        <TextBox Style="{StaticResource RoundedTextBox}"
+                                 Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="30" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button Content="Save"
+                                Command="{Binding SaveEditCommand}"
+                                Background="#2E6C7B" Foreground="#fff"
+                                FontFamily="Cambria" FontWeight="Bold" FontSize="13"
+                                Height="30" Width="75"
+                                Margin="0,0,6,0"
+                                Style="{StaticResource SmallRoundedButtonStyle}"/>
+                        <Button Content="Cancel"
+                                Command="{Binding CancelEditCommand}"
+                                Background="#888" Foreground="#fff"
+                                FontFamily="Cambria" FontSize="13"
+                                Height="30" Width="75"
+                                Style="{StaticResource SmallRoundedButtonStyle}"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="{Binding EditError}"
+                           Foreground="Red"
+                           FontFamily="Cambria"
+                           FontSize="11"
+                           Margin="0,6,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 2: Global error -->
+        <TextBlock Grid.Row="2"
+                   Text="{Binding Error}"
+                   Foreground="Red"
+                   FontFamily="Cambria"
+                   FontSize="12"
+                   Margin="4,0,0,5"/>
+
+        <!-- Row 3: Two-column body (lessons | materials/quiz) -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Lessons -->
+            <Border Grid.Column="0"
+                    Background="White"
+                    CornerRadius="12"
+                    Padding="12"
+                    Margin="0,0,6,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000" Direction="315" ShadowDepth="3" BlurRadius="8" Opacity="0.3"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Text="Lessons"
+                               FontFamily="Cambria"
+                               FontWeight="Bold"
+                               FontSize="18"
+                               Foreground="#2E6C7B"
+                               Margin="0,0,0,8"/>
+
+                    <!-- Add lesson form -->
+                    <Border Grid.Row="1"
+                            Background="#F5F5F5"
+                            CornerRadius="8"
+                            Padding="10"
+                            Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Add Lesson"
+                                       FontFamily="Cambria"
+                                       FontWeight="Bold"
+                                       FontSize="13"
+                                       Foreground="#2E6C7B"
+                                       Margin="0,0,0,5"/>
+                            <TextBox Style="{StaticResource RoundedTextBox}"
+                                     Text="{Binding NewLessonTitle, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="28"
+                                     Margin="0,0,0,5"
+                                     Tag="Title"/>
+                            <TextBox Style="{StaticResource RoundedTextBox}"
+                                     Text="{Binding NewLessonDescription, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="28"
+                                     Margin="0,0,0,5"
+                                     Tag="Description (optional)"/>
+                            <Grid Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="Deadline: "
+                                           FontFamily="Cambria"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,6,0"/>
+                                <DatePicker Grid.Column="1"
+                                            SelectedDate="{Binding NewLessonDeadline}"
+                                            HorizontalAlignment="Left"
+                                            Width="140"/>
+                            </Grid>
+                            <TextBlock Text="{Binding LessonError}"
+                                       Foreground="Red"
+                                       FontFamily="Cambria"
+                                       FontSize="11"
+                                       Margin="0,2,0,2"/>
+                            <Button Content="+ Add Lesson"
+                                    Command="{Binding AddLessonCommand}"
+                                    Background="#2E6C7B"
+                                    Foreground="#fff"
+                                    FontFamily="Cambria"
+                                    FontWeight="Bold"
+                                    FontSize="14"
+                                    Height="28"
+                                    Width="110"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource SmallRoundedButtonStyle}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Lessons list -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Lessons}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#F0F8FA"
+                                            CornerRadius="8"
+                                            Padding="10"
+                                            Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding OrderIndex, StringFormat='{}#{0} '}"
+                                                               FontFamily="Cambria"
+                                                               FontWeight="Bold"
+                                                               Foreground="#2E6C7B"/>
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontFamily="Cambria"
+                                                               FontWeight="Bold"
+                                                               FontSize="13"
+                                                               Foreground="#2E6C7B"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Description}"
+                                                           FontFamily="Cambria"
+                                                           FontSize="11"
+                                                           Foreground="#555"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0"/>
+                                                <TextBlock Text="{Binding Deadline, StringFormat='Deadline: {0}'}"
+                                                           FontFamily="Cambria"
+                                                           FontSize="10"
+                                                           Foreground="#777"
+                                                           Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1"
+                                                        Orientation="Vertical"
+                                                        VerticalAlignment="Center">
+                                                <Button Content="Materials"
+                                                        Command="{Binding DataContext.SelectLessonCommand,
+                                                                 RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Background="#2E6C7B"
+                                                        Foreground="#fff"
+                                                        FontFamily="Cambria"
+                                                        FontSize="10"
+                                                        Height="22"
+                                                        Width="75"
+                                                        Margin="0,0,0,4"
+                                                        Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                                <Button Content="Quiz"
+                                                        Command="{Binding DataContext.OpenQuizCommand,
+                                                                 RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Background="#6A1B9A"
+                                                        Foreground="#fff"
+                                                        FontFamily="Cambria"
+                                                        FontSize="10"
+                                                        Height="22"
+                                                        Width="75"
+                                                        Margin="0,0,0,4"
+                                                        Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                                <Button Content="Delete"
+                                                        Command="{Binding DataContext.DeleteLessonCommand,
+                                                                 RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Id}"
+                                                        Background="Red"
+                                                        Foreground="#fff"
+                                                        FontFamily="Cambria"
+                                                        FontSize="10"
+                                                        Height="22"
+                                                        Width="75"
+                                                        Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- Right: Materials or Quiz for selected lesson -->
+            <Border Grid.Column="1"
+                    Background="White"
+                    CornerRadius="12"
+                    Padding="12"
+                    Margin="6,0,0,0">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000" Direction="315" ShadowDepth="3" BlurRadius="8" Opacity="0.3"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Dynamic header row -->
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock FontFamily="Cambria" FontWeight="Bold" FontSize="18" Foreground="#2E6C7B">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Materials"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding QuizPanelVisible}" Value="{x:Static Visibility.Visible}">
+                                                <Setter Property="Text" Value="Quiz"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding SelectedLesson.Title, StringFormat='for: {0}'}"
+                                       FontFamily="Cambria"
+                                       FontSize="12"
+                                       Foreground="#555"/>
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Content="Delete Quiz"
+                                Visibility="{Binding DeleteQuizVisible}"
+                                Command="{Binding DeleteQuizCommand}"
+                                Background="#C62828" Foreground="#fff"
+                                FontFamily="Cambria" FontWeight="Bold" FontSize="11"
+                                Height="26" Width="90"
+                                VerticalAlignment="Top"
+                                Style="{StaticResource SmallRoundedButtonStyle}"/>
+                    </Grid>
+
+                    <!-- Placeholder when no lesson selected -->
+                    <TextBlock Grid.Row="1"
+                               Grid.RowSpan="2"
+                               Text="Select a lesson to manage its materials or quiz."
+                               FontFamily="Cambria"
+                               FontStyle="Italic"
+                               Foreground="#888"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSelectedLesson}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!-- MATERIALS: Add form -->
+                    <Border Grid.Row="1"
+                            Background="#F5F5F5"
+                            CornerRadius="8"
+                            Padding="10"
+                            Margin="0,0,0,10"
+                            Visibility="{Binding MaterialsPanelVisible}">
+                        <StackPanel>
+                            <TextBlock Text="Add Material"
+                                       FontFamily="Cambria"
+                                       FontWeight="Bold"
+                                       FontSize="13"
+                                       Foreground="#2E6C7B"
+                                       Margin="0,0,0,5"/>
+                            <TextBox Style="{StaticResource RoundedTextBox}"
+                                     Text="{Binding NewMaterialTitle, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="28"
+                                     Margin="0,0,0,5"
+                                     Tag="Material title"/>
+                            <TextBox Style="{StaticResource RoundedTextBox}"
+                                     Text="{Binding NewYoutubeUrl, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="28"
+                                     Margin="0,0,0,5"
+                                     Tag="YouTube URL (for YouTube material only)"/>
+                            <TextBlock Text="{Binding MaterialError}"
+                                       Foreground="Red"
+                                       FontFamily="Cambria"
+                                       FontSize="11"
+                                       Margin="0,2,0,2"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Upload PDF"
+                                        Command="{Binding AddPdfCommand}"
+                                        Background="#2E6C7B"
+                                        Foreground="#fff"
+                                        FontFamily="Cambria"
+                                        FontSize="13"
+                                        FontWeight="Bold"
+                                        Height="28"
+                                        Width="100"
+                                        Margin="0,0,6,0"
+                                        Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                <Button Content="Add YouTube"
+                                        Command="{Binding AddYoutubeCommand}"
+                                        Background="#C4302B"
+                                        Foreground="#fff"
+                                        FontFamily="Cambria"
+                                        FontSize="13"
+                                        FontWeight="Bold"
+                                        Height="28"
+                                        Width="105"
+                                        Style="{StaticResource SmallRoundedButtonStyle}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- MATERIALS: List -->
+                    <ScrollViewer Grid.Row="2"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding MaterialsPanelVisible}">
+                        <ItemsControl ItemsSource="{Binding Materials}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#F0F8FA"
+                                            CornerRadius="8"
+                                            Padding="10"
+                                            Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding MaterialType, StringFormat='[{0}] '}"
+                                                               FontFamily="Cambria"
+                                                               FontWeight="Bold"
+                                                               FontSize="11"
+                                                               Foreground="#2E6C7B"/>
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontFamily="Cambria"
+                                                               FontWeight="Bold"
+                                                               FontSize="13"
+                                                               Foreground="#2E6C7B"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Url}"
+                                                           FontFamily="Cambria"
+                                                           FontSize="10"
+                                                           Foreground="#777"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Content="Delete"
+                                                    Command="{Binding DataContext.DeleteMaterialCommand,
+                                                             RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Id}"
+                                                    Background="Red"
+                                                    Foreground="#fff"
+                                                    FontFamily="Cambria"
+                                                    FontSize="10"
+                                                    Height="22"
+                                                    Width="60"
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- QUIZ: Add question form -->
+                    <Border Grid.Row="1"
+                            Background="#F5F5F5"
+                            CornerRadius="8"
+                            Padding="10"
+                            Margin="0,0,0,10"
+                            Visibility="{Binding QuizPanelVisible}">
+                        <StackPanel>
+                            <TextBlock Text="Add Question"
+                                       FontFamily="Cambria"
+                                       FontWeight="Bold"
+                                       FontSize="13"
+                                       Foreground="#6A1B9A"
+                                       Margin="0,0,0,5"/>
+                            <TextBox Style="{StaticResource RoundedTextBox}"
+                                     Text="{Binding NewQuestionText, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="28"
+                                     Margin="0,0,0,6"
+                                     Tag="Question text"/>
+
+                            <!-- Answer 1 -->
+                            <Grid Margin="0,0,0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="A:" FontFamily="Cambria" FontSize="11"
+                                           FontWeight="Bold" Foreground="#555" VerticalAlignment="Center" Width="16"/>
+                                <TextBox Grid.Column="1" Style="{StaticResource RoundedTextBox}"
+                                         Text="{Binding AnswerText1, UpdateSourceTrigger=PropertyChanged}"
+                                         Height="24" Margin="2,0,4,0" Tag="Answer text"/>
+                                <CheckBox Grid.Column="2" IsChecked="{Binding IsCorrect1}"
+                                          Content="Correct" FontFamily="Cambria" FontSize="10"
+                                          VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Answer 2 -->
+                            <Grid Margin="0,0,0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="B:" FontFamily="Cambria" FontSize="11"
+                                           FontWeight="Bold" Foreground="#555" VerticalAlignment="Center" Width="16"/>
+                                <TextBox Grid.Column="1" Style="{StaticResource RoundedTextBox}"
+                                         Text="{Binding AnswerText2, UpdateSourceTrigger=PropertyChanged}"
+                                         Height="24" Margin="2,0,4,0" Tag="Answer text"/>
+                                <CheckBox Grid.Column="2" IsChecked="{Binding IsCorrect2}"
+                                          Content="Correct" FontFamily="Cambria" FontSize="10"
+                                          VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Answer 3 -->
+                            <Grid Margin="0,0,0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="C:" FontFamily="Cambria" FontSize="11"
+                                           FontWeight="Bold" Foreground="#555" VerticalAlignment="Center" Width="16"/>
+                                <TextBox Grid.Column="1" Style="{StaticResource RoundedTextBox}"
+                                         Text="{Binding AnswerText3, UpdateSourceTrigger=PropertyChanged}"
+                                         Height="24" Margin="2,0,4,0" Tag="Answer text"/>
+                                <CheckBox Grid.Column="2" IsChecked="{Binding IsCorrect3}"
+                                          Content="Correct" FontFamily="Cambria" FontSize="10"
+                                          VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Answer 4 -->
+                            <Grid Margin="0,0,0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="D:" FontFamily="Cambria" FontSize="11"
+                                           FontWeight="Bold" Foreground="#555" VerticalAlignment="Center" Width="16"/>
+                                <TextBox Grid.Column="1" Style="{StaticResource RoundedTextBox}"
+                                         Text="{Binding AnswerText4, UpdateSourceTrigger=PropertyChanged}"
+                                         Height="24" Margin="2,0,4,0" Tag="Answer text"/>
+                                <CheckBox Grid.Column="2" IsChecked="{Binding IsCorrect4}"
+                                          Content="Correct" FontFamily="Cambria" FontSize="10"
+                                          VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <TextBlock Text="{Binding QuizError}"
+                                       Foreground="Red"
+                                       FontFamily="Cambria"
+                                       FontSize="11"
+                                       Margin="0,4,0,2"/>
+                            <Button Content="+ Add Question"
+                                    Command="{Binding AddQuizQuestionCommand}"
+                                    Background="#6A1B9A"
+                                    Foreground="#fff"
+                                    FontFamily="Cambria"
+                                    FontWeight="Bold"
+                                    FontSize="12"
+                                    Height="28"
+                                    Width="120"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource SmallRoundedButtonStyle}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- QUIZ: Questions list -->
+                    <ScrollViewer Grid.Row="2"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding QuizPanelVisible}">
+                        <ItemsControl ItemsSource="{Binding QuizQuestions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#F3E5F5"
+                                            CornerRadius="8"
+                                            Padding="10"
+                                            Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Text}"
+                                                           FontFamily="Cambria"
+                                                           FontWeight="Bold"
+                                                           FontSize="12"
+                                                           Foreground="#4A148C"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,0,0,4"/>
+                                                <ItemsControl ItemsSource="{Binding Answers}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,1,0,1">
+                                                                <TextBlock Text="✓"
+                                                                           FontSize="11"
+                                                                           Foreground="Green"
+                                                                           FontWeight="Bold"
+                                                                           VerticalAlignment="Center"
+                                                                           Margin="0,0,4,0"
+                                                                           Visibility="{Binding IsCorrect, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                                                <TextBlock Text="✗"
+                                                                           FontSize="11"
+                                                                           Foreground="#C62828"
+                                                                           VerticalAlignment="Center"
+                                                                           Margin="0,0,4,0"
+                                                                           Visibility="{Binding IsCorrect, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}"/>
+                                                                <TextBlock Text="{Binding Text}"
+                                                                           FontFamily="Cambria"
+                                                                           FontSize="11"
+                                                                           Foreground="#333"
+                                                                           VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Content="Delete"
+                                                    Command="{Binding DataContext.DeleteQuizQuestionCommand,
+                                                             RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Id}"
+                                                    Background="Red"
+                                                    Foreground="#fff"
+                                                    FontFamily="Cambria"
+                                                    FontSize="10"
+                                                    Height="22"
+                                                    Width="60"
+                                                    VerticalAlignment="Top"
+                                                    Style="{StaticResource SmallRoundedButtonStyle}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

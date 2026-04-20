@@ -52,7 +52,7 @@ FROM debian:bookworm-slim AS runtime
 
 ARG SERVICE_NAME
 
-RUN apt-get update && apt-get install -y ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y ca-certificates libssl3 tzdata && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home appuser && \
     mkdir -p /app/uploads && \

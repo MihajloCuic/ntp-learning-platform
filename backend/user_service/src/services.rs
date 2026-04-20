@@ -1,5 +1,5 @@
 use shared::errors::AppError;
-use shared::models::{CreateUserDto, UpdateUserDto, User, UserRole};
+use shared::models::{CreateUserDto, UpdateUserDto, User, UserFilter, UserRole};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -9,9 +9,9 @@ const MIN_PASSWORD_LENGTH: usize = 6;
 
 pub async fn get_all_users(
     pool: &PgPool,
-    role: Option<UserRole>,
+    filter: &UserFilter,
 ) -> Result<Vec<User>, AppError> {
-    repository::find_all(pool, role)
+    repository::find_all(pool, filter)
         .await
         .map_err(AppError::from)
 }
@@ -36,9 +36,11 @@ pub async fn create_user(pool: &PgPool, dto: CreateUserDto) -> Result<User, AppE
             format!("Password must be at least {MIN_PASSWORD_LENGTH} characters"),
         ));
     }
-    if dto.role == UserRole::Professor && dto.skill.is_none() {
+    if dto.role == UserRole::Professor
+        && dto.skills.as_ref().map_or(true, |s| s.is_empty())
+    {
         return Err(AppError::BadRequest(
-            "Skill is required for professors".to_string(),
+            "At least one skill is required for professors".to_string(),
         ));
     }
 

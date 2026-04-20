@@ -170,18 +170,29 @@ pub async fn create_exam(
     Ok(HttpResponse::Created().json(ApiResponse::success(exam)))
 }
 
+pub async fn create_exam_director(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+    body: web::Json<CreateExamDto>,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let exam = services::create_exam_director(pool.get_ref(), body.into_inner()).await?;
+    Ok(HttpResponse::Created().json(ApiResponse::success(exam)))
+}
+
 pub async fn update_exam(
     pool: web::Data<PgPool>,
     auth: AuthenticatedUser,
     path: web::Path<Uuid>,
     body: web::Json<UpdateExamDto>,
 ) -> Result<HttpResponse, AppError> {
-    require_professor(&auth)?;
+    require_professor_or_director(&auth)?;
     let exam = services::update_exam(
         pool.get_ref(),
         path.into_inner(),
         body.into_inner(),
         auth.user_id(),
+        &auth.claims().role,
     )
     .await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(exam)))
@@ -192,8 +203,8 @@ pub async fn delete_exam(
     auth: AuthenticatedUser,
     path: web::Path<Uuid>,
 ) -> Result<HttpResponse, AppError> {
-    require_professor(&auth)?;
-    services::delete_exam(pool.get_ref(), path.into_inner(), auth.user_id()).await?;
+    require_professor_or_director(&auth)?;
+    services::delete_exam(pool.get_ref(), path.into_inner(), auth.user_id(), &auth.claims().role).await?;
     Ok(HttpResponse::NoContent().finish())
 }
 
@@ -420,4 +431,35 @@ pub async fn get_exam_enrollments(
     )
     .await?;
     Ok(HttpResponse::Ok().json(ApiResponse::success(enrollments)))
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  Reports (director only)
+// ═══════════════════════════════════════════════════════════════
+
+pub async fn report_exam_course_type_counts(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let data = services::report_exam_course_type_counts(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(data)))
+}
+
+pub async fn report_exam_course_type_passes(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let data = services::report_exam_course_type_passes(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(data)))
+}
+
+pub async fn report_professor_exam_pass_rates(
+    pool: web::Data<PgPool>,
+    auth: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    require_director(&auth)?;
+    let data = services::report_professor_exam_pass_rates(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(ApiResponse::success(data)))
 }
